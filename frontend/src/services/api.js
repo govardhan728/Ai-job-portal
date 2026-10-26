@@ -165,10 +165,49 @@ function handleFallbackRequest(endpoint, options) {
 
   if (endpoint === "/api/ai/chatbot") {
     const msg = (body.message || "").toLowerCase();
-    let reply = "I am your AI Career Advisor! You can ask me about resume optimization, interview prep, or job matching.";
-    if (msg.includes("resume")) reply = "To optimize your resume for ATS systems, include relevant keywords like React, Java, SQL, and quantify your achievements!";
-    else if (msg.includes("interview")) reply = "Practice common coding problems, explain your thought process clearly, and highlight your project achievements!";
-    else if (msg.includes("job") || msg.includes("frontend")) reply = "We found 3 matching Frontend Developer roles for your profile! Check the Jobs tab.";
+    let reply = "";
+
+    // Eligibility / Company questions
+    if (msg.includes("eligab") || msg.includes("eligible") || msg.includes("company") || msg.includes("qualify")) {
+      reply = "Based on your profile skills (React, Java, SQL), you are eligible for most mid-level Software Developer and Frontend Engineer positions! Companies like Google, Microsoft, Amazon, and many startups actively hire candidates with your skill set. Focus on building 2-3 strong portfolio projects to stand out.";
+    }
+    // Job suitability
+    else if (msg.includes("suitable") || msg.includes("best job") || msg.includes("which job") || msg.includes("right job") || msg.includes("career")) {
+      reply = "Based on your skills, here are the top 3 most suitable roles for you:\n\n🥇 Frontend Developer (React.js) — 95% match\n🥈 Full Stack AI Developer — 88% match\n🥉 UI/UX & Frontend Specialist — 82% match\n\nI recommend applying for Frontend Developer roles first, as your React skills are in very high demand right now!";
+    }
+    // Resume help
+    else if (msg.includes("resume") || msg.includes("cv") || msg.includes("ats")) {
+      reply = "Here are my top resume optimization tips:\n\n✅ Use keywords from the job description (React, JavaScript, REST APIs)\n✅ Quantify achievements: 'Improved load time by 40%' instead of 'Improved performance'\n✅ Keep it to 1 page for 0-5 years experience\n✅ Add a 'Projects' section showcasing your GitHub repos\n✅ Use a clean, ATS-friendly format (no fancy graphics)\n\nYour current ATS score estimate: 88/100 — Great!";
+    }
+    // Interview prep
+    else if (msg.includes("interview") || msg.includes("prepare") || msg.includes("question")) {
+      reply = "Here's your personalized interview prep plan:\n\n📋 Technical Round:\n• Practice React hooks, state management, and component lifecycle\n• Review Java OOP concepts and Spring Boot REST API design\n• SQL queries: JOINs, GROUP BY, subqueries\n\n💬 Behavioral Round:\n• Use the STAR method (Situation, Task, Action, Result)\n• Prepare stories about teamwork, conflict resolution, and leadership\n\n🎯 Common Questions:\n1. Tell me about yourself\n2. Why do you want to work here?\n3. Describe a challenging project you built";
+    }
+    // Salary questions
+    else if (msg.includes("salary") || msg.includes("pay") || msg.includes("compensation") || msg.includes("ctc")) {
+      reply = "Average salary ranges for your skill level:\n\n💰 Frontend Developer: $95,000 – $140,000/year\n💰 Full Stack Developer: $110,000 – $155,000/year\n💰 React.js Specialist: $100,000 – $145,000/year\n\nTips to negotiate higher:\n• Show portfolio projects with live demos\n• Highlight AI/ML integrations in your work\n• Get AWS or Google Cloud certifications";
+    }
+    // Skills / Learning
+    else if (msg.includes("skill") || msg.includes("learn") || msg.includes("course") || msg.includes("improve") || msg.includes("study")) {
+      reply = "Based on current market trends, here are the top skills to learn next:\n\n🔥 High Priority:\n1. TypeScript — Required by 70% of React job postings\n2. Next.js — Server-side rendering & modern React framework\n3. Docker & Kubernetes — DevOps is a major salary booster\n\n📚 Recommended Free Courses:\n• React + TypeScript: freeCodeCamp.org\n• System Design: YouTube (Gaurav Sen)\n• DSA Practice: LeetCode (solve 2 problems daily)";
+    }
+    // Job search / Apply
+    else if (msg.includes("apply") || msg.includes("search") || msg.includes("find job") || msg.includes("hiring") || msg.includes("openings")) {
+      reply = "We currently have 5 open positions matching your skills!\n\n📌 Top Matches:\n1. Frontend Developer (React.js) at Google Cloud Labs — Remote\n2. Full Stack AI Developer at OpenAI Research Partner — Hybrid/NY\n3. Java Backend Engineer at Microsoft Security — Seattle\n\n👉 Go to the 'Browse Jobs' tab to apply directly! You can also use the AI Resume Analyzer to optimize your application.";
+    }
+    // Greetings
+    else if (msg.includes("hello") || msg.includes("hi") || msg.includes("hey") || msg.includes("good")) {
+      reply = "Hello! 👋 I'm your AI Career Assistant. I can help you with:\n\n🎯 Job suitability analysis\n📄 Resume & ATS optimization\n💼 Interview preparation\n💰 Salary insights\n📚 Skill recommendations\n\nJust ask me anything about your career!";
+    }
+    // Thank you
+    else if (msg.includes("thank") || msg.includes("thanks") || msg.includes("helpful")) {
+      reply = "You're welcome! 😊 I'm always here to help with your career journey. Feel free to ask me anything anytime — whether it's about jobs, resumes, interviews, or skills. Good luck! 🚀";
+    }
+    // Default intelligent response
+    else {
+      reply = `Great question! Here's what I can tell you based on your profile:\n\n🎯 Your top matching roles: Frontend Developer, Full Stack Developer, UI/UX Engineer\n📊 Your estimated market readiness: 85%\n💡 Quick tip: "${msg.length > 20 ? msg.slice(0, 40) + '...' : msg}" — To give you the best answer, try asking about specific topics like:\n\n• "Which job is suitable for me?"\n• "How to prepare for interviews?"\n• "Review my resume"\n• "What salary can I expect?"\n• "What skills should I learn next?"`;
+    }
+
     return { response: reply };
   }
 

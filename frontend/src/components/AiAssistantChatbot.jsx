@@ -30,7 +30,7 @@ export default function AiAssistantChatbot({ userSkills }) {
       const data = await aiService.askChatbot(userMsg, userSkills || "Java, React, SQL");
       setMessages((prev) => [
         ...prev,
-        { sender: "ai", text: data.reply || "I am currently analyzing your query. Please ask another career question!" },
+        { sender: "ai", text: data.response || data.reply || "I am currently analyzing your query. Please ask another career question!" },
       ]);
     } catch (err) {
       setMessages((prev) => [
