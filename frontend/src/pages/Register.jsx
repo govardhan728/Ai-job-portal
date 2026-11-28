@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { authService } from "../services/api.js";
+import { sendWelcomeRegistrationEmail } from "../services/emailService.js";
 
 export default function Register() {
   const [form, setForm] = useState({ fullName: "", email: "", password: "", role: "STUDENT" });
@@ -16,7 +17,7 @@ export default function Register() {
 
   const navigate = useNavigate();
 
-  const handleSuccessfulAuth = (user, token) => {
+  const handleSuccessfulAuth = async (user, token) => {
     localStorage.setItem("token", token);
     localStorage.setItem("user", JSON.stringify(user));
 
@@ -26,6 +27,13 @@ export default function Register() {
 
     window.dispatchEvent(new Event("storage"));
     setSecurityNotification(deviceAlert);
+
+    // Trigger real welcome email notification via EmailJS
+    try {
+      await sendWelcomeRegistrationEmail({ user });
+    } catch (err) {
+      console.error("Failed to send welcome email:", err);
+    }
 
     setTimeout(() => {
       const role = user?.role?.toUpperCase();

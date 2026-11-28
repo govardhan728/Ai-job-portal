@@ -97,3 +97,70 @@ export const sendJobApplicationEmail = async ({ user, job }) => {
   }
 };
 
+export const sendWelcomeRegistrationEmail = async ({ user }) => {
+  const config = getEmailConfig();
+  const candidateEmail = user?.email || "candidate@example.com";
+  const candidateName = user?.fullName || candidateEmail.split("@")[0];
+
+  if (!config.serviceId || !config.templateId || !config.publicKey) {
+    console.warn("EmailJS keys not configured. To send real emails, provide your EmailJS keys.");
+    return {
+      success: true,
+      emailSent: false,
+      candidateEmail,
+      message: `Account created for ${candidateEmail}! Set up EmailJS keys to receive real confirmation emails in your inbox.`,
+    };
+  }
+
+  try {
+    const payload = {
+      service_id: config.serviceId,
+      template_id: config.templateId,
+      user_id: config.publicKey,
+      template_params: {
+        to_email: candidateEmail,
+        candidate_name: candidateName,
+        job_title: "Welcome to AI Job Portal",
+        company_name: "AI Job Portal Platform",
+        application_id: "ACC-" + Math.floor(100000 + Math.random() * 900000),
+        location: "Global / Remote",
+        salary: "Free Access",
+        applied_date: new Date().toLocaleString(),
+      },
+    };
+
+    const response = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (response.ok) {
+      return {
+        success: true,
+        emailSent: true,
+        candidateEmail,
+        message: `📧 Welcome email sent to ${candidateEmail}! Check your inbox.`,
+      };
+    } else {
+      const errorText = await response.text();
+      console.error("EmailJS Error:", errorText);
+      return {
+        success: false,
+        emailSent: false,
+        error: errorText,
+      };
+    }
+  } catch (err) {
+    console.error("Failed to send welcome email:", err);
+    return {
+      success: false,
+      emailSent: false,
+      error: err.message,
+    };
+  }
+};
+
+
