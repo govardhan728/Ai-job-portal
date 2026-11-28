@@ -51,6 +51,16 @@ const FALLBACK_JOBS = [
     experience: "1-2 Years",
     jobType: "Full-Time",
     description: "Analyze datasets, build ML recommendation models, and integrate intelligent search algorithms.",
+  },
+  {
+    id: 6,
+    title: "Technology Consultant & Software Engineer",
+    company: "EY (Ernst & Young)",
+    location: "Bangalore / Hybrid",
+    salary: "$115,000 - $140,000",
+    experience: "0-2 Years",
+    jobType: "Full-Time",
+    description: "Join EY Technology Consulting. Build high-scale digital platforms, cloud integrations, and enterprise AI web applications.",
   }
 ];
 
