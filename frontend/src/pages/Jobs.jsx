@@ -13,7 +13,7 @@ function Jobs() {
   const [gapLoading, setGapLoading] = useState(false);
   const [applyingJobId, setApplyingJobId] = useState(null);
 
-  // EmailJS Settings Modal State
+  // Web3Forms Settings Modal State
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [configForm, setConfigForm] = useState(getEmailConfig());
   const [configSaved, setConfigSaved] = useState(false);
@@ -113,7 +113,7 @@ function Jobs() {
         } else {
           setShowEmailModal(true);
           setMessage(
-            `⚠️ Application submitted (ID: ${emailResult.applicationId}), but no email was sent because EmailJS keys are not configured yet. Complete the 3 fields below to receive real Gmail notifications!`
+            `⚠️ Application submitted (ID: ${emailResult.applicationId}), but email was not sent. Add your Web3Forms Access Key in ⚙ Email Settings to get Gmail confirmations!`
           );
         }
       } else {
@@ -177,13 +177,15 @@ function Jobs() {
     saveEmailConfig(configForm);
     const res = await sendJobApplicationEmail({ user, job: testJob });
     if (res.emailSent) {
-      setTestEmailStatus(`✅ Email sent successfully to ${user.email}! Check your inbox/phone.`);
+      setTestEmailStatus(`✅ Confirmation email sent to ${user.email}! (App ID: ${res.applicationId})`);
+    } else if (res.deviceAlertSent || res.applicationId) {
+      setTestEmailStatus(`🔔 Device notification sent! Email not sent — paste your Web3Forms Access Key below to also get a Gmail confirmation.`);
     } else {
-      setTestEmailStatus(`⚠️ Email delivery failed: ${res.error || "Missing or invalid keys"}`);
+      setTestEmailStatus(`⚠️ Email delivery failed: ${res.error || "Missing or invalid Access Key"}`);
     }
   };
 
-  const hasConfig = Boolean(configForm.serviceId && configForm.templateId && configForm.publicKey);
+  const hasConfig = Boolean(configForm.accessKey);
 
   return (
     <div className="min-h-screen bg-slate-50 px-6 py-10">
@@ -343,13 +345,13 @@ function Jobs() {
           </div>
         )}
 
-        {/* EmailJS Settings Modal */}
+        {/* Web3Forms Settings Modal */}
         {showEmailModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
             <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
               <div className="flex items-center justify-between border-b pb-3">
                 <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                  <span>📩</span> Email Notification Configuration
+                  <span>📩</span> Email Notification Setup
                 </h3>
                 <button
                   onClick={() => setShowEmailModal(false)}
@@ -359,13 +361,13 @@ function Jobs() {
                 </button>
               </div>
 
-              <div className="rounded-xl bg-blue-50 p-3 text-[11px] text-blue-900 leading-relaxed border border-blue-200">
-                <strong>How it works:</strong> When you apply for a job (like EY), EmailJS sends an authentic confirmation email directly to your Gmail inbox so your phone receives an immediate push notification!
+              <div className="rounded-xl bg-emerald-50 p-3 text-[11px] text-emerald-900 leading-relaxed border border-emerald-200">
+                <strong>🚀 Only 1 key needed!</strong> We now use <strong>Web3Forms</strong> — just enter your Gmail below to get a free Access Key. No Service ID or Template ID required!
               </div>
 
               <form onSubmit={handleSaveEmailConfig} className="space-y-3 text-xs">
                 <div>
-                  <label className="font-bold text-slate-700">Your Real Gmail Address (where you want the email):</label>
+                  <label className="font-bold text-slate-700">Your Gmail (where you want confirmation emails):</label>
                   <input
                     type="email"
                     placeholder="e.g. govardhanraju26@gmail.com"
@@ -373,44 +375,29 @@ function Jobs() {
                     onChange={(e) => setCustomApplicantEmail(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-xs outline-none focus:border-blue-500 bg-amber-50/50"
                   />
-                  <p className="mt-0.5 text-[10px] text-slate-500">Emails and phone alerts will be sent directly to this address.</p>
+                  <p className="mt-0.5 text-[10px] text-slate-500">Job application emails will be delivered here.</p>
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700">Service ID (from EmailJS)</label>
+                  <label className="font-bold text-slate-700">Web3Forms Access Key</label>
                   <input
                     type="text"
-                    placeholder="e.g. service_xxxxxxx"
-                    value={configForm.serviceId}
-                    onChange={(e) => setConfigForm({ ...configForm, serviceId: e.target.value })}
+                    placeholder="Paste your Access Key here (e.g. xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)"
+                    value={configForm.accessKey || ""}
+                    onChange={(e) => setConfigForm({ ...configForm, accessKey: e.target.value })}
                     className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-xs outline-none focus:border-blue-500"
                   />
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-700">Template ID (from EmailJS)</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. template_xxxxxxx"
-                    value={configForm.templateId}
-                    onChange={(e) => setConfigForm({ ...configForm, templateId: e.target.value })}
-                    className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-xs outline-none focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-700">Public Key (Account &gt; API Keys)</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. user_xxxxxxx / xxxxxxx"
-                    value={configForm.publicKey}
-                    onChange={(e) => setConfigForm({ ...configForm, publicKey: e.target.value })}
-                    className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-xs outline-none focus:border-blue-500"
-                  />
+                  <p className="mt-0.5 text-[10px] text-slate-500">
+                    Get your free key in 30 seconds →{" "}
+                    <a href="https://web3forms.com/#start" target="_blank" rel="noreferrer" className="text-blue-600 underline font-semibold">
+                      web3forms.com
+                    </a>{" "}
+                    — just enter your Gmail, they email you a key instantly.
+                  </p>
                 </div>
 
                 {configSaved && (
-                  <p className="text-xs font-bold text-emerald-600">✅ Configuration saved to browser storage!</p>
+                  <p className="text-xs font-bold text-emerald-600">✅ Configuration saved!</p>
                 )}
 
                 <div className="flex gap-2 pt-2">
@@ -436,8 +423,13 @@ function Jobs() {
                 )}
               </form>
 
-              <div className="border-t pt-3 text-[11px] text-slate-500">
-                Need free keys? Sign up in 1 minute at <a href="https://www.emailjs.com" target="_blank" rel="noreferrer" className="text-blue-600 underline font-semibold">emailjs.com</a>.
+              <div className="rounded-xl bg-blue-50 border border-blue-100 p-3 text-[10px] text-blue-900 space-y-1">
+                <p className="font-bold">📋 How to get your Web3Forms key (30 seconds):</p>
+                <p>1. Go to <a href="https://web3forms.com/#start" target="_blank" rel="noreferrer" className="text-blue-700 underline">web3forms.com</a></p>
+                <p>2. Enter <strong>govardhanraju26@gmail.com</strong></p>
+                <p>3. Click <strong>Create Access Key</strong></p>
+                <p>4. Check your Gmail — they send you the key instantly</p>
+                <p>5. Copy the key → paste it above → Save → Test!</p>
               </div>
             </div>
           </div>
