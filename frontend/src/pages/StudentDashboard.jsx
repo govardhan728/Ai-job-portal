@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { studentService } from "../services/api.js";
 import AiJobRecommendations from "../components/AiJobRecommendations.jsx";
 import AiResumeAnalyzer from "../components/AiResumeAnalyzer.jsx";
@@ -8,6 +9,14 @@ export default function StudentDashboard() {
   const [savedJobs, setSavedJobs] = useState([]);
   const [appliedJobs, setAppliedJobs] = useState([]);
   const [activeTab, setActiveTab] = useState("recommendations"); // 'recommendations' | 'analyzer' | 'jobs'
+  const [uploadedResume] = useState(() => {
+    try {
+      const raw = localStorage.getItem("uploadedResume");
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
 
   useEffect(() => {
     const loadData = async () => {
@@ -33,7 +42,7 @@ export default function StudentDashboard() {
       <div className="mx-auto max-w-6xl space-y-6">
         
         {/* Header Profile Section */}
-        <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-200">
+        <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-200 animate-fade-in-up">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
@@ -45,29 +54,36 @@ export default function StudentDashboard() {
               <p className="mt-1 text-sm text-slate-600">
                 Explore AI job matches, analyze your resume ATS score, and track your applications.
               </p>
-              {profile?.skills && (
-                <div className="mt-3 flex items-center gap-2 text-xs text-slate-700">
-                  <span className="font-bold text-slate-900">Your Skills:</span>
-                  <span className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-semibold text-slate-800">
-                    {profile.skills}
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-700">
+                {profile?.skills && (
+                  <>
+                    <span className="font-bold text-slate-900">Your Skills:</span>
+                    <span className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-semibold text-slate-800">
+                      {profile.skills}
+                    </span>
+                  </>
+                )}
+                {(uploadedResume?.fileName || profile?.resumeName) && (
+                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-bold text-emerald-700">
+                    📄 Resume: {uploadedResume?.fileName || profile?.resumeName}
                   </span>
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <a
+              <Link
                 className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow hover:bg-blue-700 transition"
-                href="/edit-profile"
+                to="/edit-profile"
               >
                 ✏️ Edit Profile
-              </a>
-              <a
+              </Link>
+              <Link
                 className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
-                href="/upload-resume"
+                to="/upload-resume"
               >
-                📄 Upload Resume
-              </a>
+                📂 Upload Resume
+              </Link>
             </div>
           </div>
         </div>

@@ -1,6 +1,5 @@
 // Email Notification Service using Web3Forms
 // Only needs ONE access key - get it free at https://web3forms.com
-// Just enter your Gmail → they send you a key → paste it here. Done!
 
 const CONFIG_KEY = "web3forms_config";
 
@@ -39,13 +38,126 @@ export const triggerDeviceNotification = (title, body) => {
   }
 };
 
+/**
+ * Shared Web3Forms sender so login, signup, and job-application alerts reuse one path.
+ */
+const sendWeb3FormsEmail = async ({ subject, to, message }) => {
+  const config = getEmailConfig();
+  if (!config.accessKey) {
+    return { emailSent: false, reason: "missing_key" };
+  }
+
+  try {
+    const response = await fetch("https://api.web3forms.com/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        access_key: config.accessKey,
+        subject,
+        from_name: "AI Job Portal",
+        to,
+        message,
+      }),
+    });
+
+    const result = await response.json();
+    return {
+      emailSent: Boolean(result.success),
+      error: result.success ? null : result.message,
+    };
+  } catch (err) {
+    console.error("Web3Forms request failed:", err);
+    return { emailSent: false, error: err.message };
+  }
+};
+
+export const sendLoginNotificationEmail = async ({ user }) => {
+  const config = getEmailConfig();
+  const userEmail = user?.email || config.toEmail || "";
+  const userName = user?.fullName || (userEmail ? userEmail.split("@")[0] : "User");
+  const loginTime = new Date().toLocaleString();
+
+  triggerDeviceNotification(
+    "🔐 Signed In to AI Job Portal",
+    `Welcome back, ${userName}! Signed in at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`
+  );
+
+  if (!userEmail) {
+    return { success: true, emailSent: false };
+  }
+
+  const res = await sendWeb3FormsEmail({
+    subject: `🔐 New Sign-In Alert – AI Job Portal`,
+    to: userEmail,
+    message: `
+Hi ${userName},
+
+You just signed in to AI Job Portal! 🔐
+
+📋 Sign-In Details:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Account   : ${userEmail}
+Role      : ${user?.role || "STUDENT"}
+Time      : ${loginTime}
+Platform  : AI Job Portal Web
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+You are ready to browse jobs and apply with 1-click email alerts.
+
+Explore jobs now: https://ai-job-portal-sigma-three.vercel.app/jobs
+
+Best regards,
+AI Job Portal Team
+    `.trim(),
+  });
+
+  return { success: true, ...res, userEmail };
+};
+
+export const sendWelcomeRegistrationEmail = async ({ user }) => {
+  const userEmail = user?.email || "";
+  const userName = user?.fullName || (userEmail ? userEmail.split("@")[0] : "New User");
+
+  triggerDeviceNotification(
+    "🎉 Welcome to AI Job Portal!",
+    `Hi ${userName}, your account is ready. Start exploring AI jobs!`
+  );
+
+  if (!userEmail) {
+    return { success: true, emailSent: false };
+  }
+
+  const res = await sendWeb3FormsEmail({
+    subject: "🎉 Welcome to AI Job Portal!",
+    to: userEmail,
+    message: `
+Hi ${userName},
+
+Welcome to AI Job Portal! 🚀
+
+Your account has been successfully created.
+
+You can now:
+• Browse AI-powered job listings
+• Upload your resume directly from your device
+• Apply with one click and get instant email confirmations
+
+Start exploring: https://ai-job-portal-sigma-three.vercel.app/jobs
+
+Best of luck,
+AI Job Portal Team
+    `.trim(),
+  });
+
+  return { success: true, ...res };
+};
+
 export const sendJobApplicationEmail = async ({ user, job }) => {
   const config = getEmailConfig();
   const applicationId = "APP-" + Math.floor(100000 + Math.random() * 900000);
   const candidateEmail = user?.email || config.toEmail || "candidate@example.com";
   const candidateName = user?.fullName || candidateEmail.split("@")[0];
 
-  // Trigger browser push notification immediately
   triggerDeviceNotification(
     `📩 Application Received: ${job?.company || "Company"}`,
     `Hi ${candidateName}, your application for ${job?.title || "the role"} (#${applicationId}) is confirmed!`
@@ -58,20 +170,14 @@ export const sendJobApplicationEmail = async ({ user, job }) => {
       applicationId,
       candidateEmail,
       deviceAlertSent: true,
-      message: `✅ Application submitted (ID: ${applicationId})! To also get a Gmail confirmation, add your Web3Forms key in ⚙ Email Settings.`,
+      message: `✅ Application submitted (ID: ${applicationId})! Add your Web3Forms key in Email Alerts to also receive Gmail confirmations.`,
     };
   }
 
-  try {
-    const response = await fetch("https://api.web3forms.com/submit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({
-        access_key: config.accessKey,
-        subject: `✅ Job Application Confirmed – ${job?.title} at ${job?.company}`,
-        from_name: "AI Job Portal",
-        to: candidateEmail,
-        message: `
+  const res = await sendWeb3FormsEmail({
+    subject: `✅ Job Application Confirmed – ${job?.title} at ${job?.company}`,
+    to: candidateEmail,
+    message: `
 Hi ${candidateName},
 
 🎉 Your application has been successfully submitted!
@@ -90,91 +196,25 @@ We will keep you updated on your application status.
 
 Good luck! 🚀
 AI Job Portal Team
-        `.trim(),
-      }),
-    });
+    `.trim(),
+  });
 
-    const result = await response.json();
-
-    if (result.success) {
-      return {
-        success: true,
-        emailSent: true,
-        applicationId,
-        candidateEmail,
-        message: `📧 Confirmation email sent to ${candidateEmail}! Check your inbox.`,
-      };
-    } else {
-      return {
-        success: true,
-        emailSent: false,
-        error: result.message,
-        applicationId,
-        candidateEmail,
-        message: `Application submitted (ID: ${applicationId}), but email failed: ${result.message}`,
-      };
-    }
-  } catch (err) {
-    console.error("Failed to send email:", err);
+  if (res.emailSent) {
     return {
       success: true,
-      emailSent: false,
-      error: err.message,
+      emailSent: true,
       applicationId,
       candidateEmail,
-      message: `Application submitted (ID: ${applicationId}), but email network call failed.`,
+      message: `📧 Confirmation email sent to ${candidateEmail}! Check your inbox.`,
     };
   }
-};
 
-export const sendWelcomeRegistrationEmail = async ({ user }) => {
-  const config = getEmailConfig();
-  const userEmail = user?.email || "";
-  const userName = user?.fullName || userEmail.split("@")[0] || "New User";
-
-  // Browser push notification on register
-  triggerDeviceNotification(
-    "🎉 Welcome to AI Job Portal!",
-    `Hi ${userName}, your account is ready. Start exploring AI jobs!`
-  );
-
-  if (!config.accessKey || !userEmail) {
-    return { success: true, emailSent: false };
-  }
-
-  try {
-    const response = await fetch("https://api.web3forms.com/submit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({
-        access_key: config.accessKey,
-        subject: "🎉 Welcome to AI Job Portal!",
-        from_name: "AI Job Portal",
-        to: userEmail,
-        message: `
-Hi ${userName},
-
-Welcome to AI Job Portal! 🚀
-
-Your account has been successfully created.
-
-You can now:
-• Browse thousands of AI-powered job listings
-• Apply with one click and track your applications
-• Get real-time email notifications on every application
-
-Start exploring: https://ai-job-portal-sigma-three.vercel.app
-
-Best of luck,
-AI Job Portal Team
-        `.trim(),
-      }),
-    });
-
-    const result = await response.json();
-    return { success: true, emailSent: result.success };
-  } catch (err) {
-    console.error("Welcome email failed:", err);
-    return { success: true, emailSent: false, error: err.message };
-  }
+  return {
+    success: true,
+    emailSent: false,
+    error: res.error,
+    applicationId,
+    candidateEmail,
+    message: `Application submitted (ID: ${applicationId}), but email failed: ${res.error || "Check your Access Key"}`,
+  };
 };

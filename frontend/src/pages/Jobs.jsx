@@ -208,7 +208,7 @@ function Jobs() {
             >
               <span>📧</span>
               <span>Email Alerts:</span>
-              <span className={`inline-block w-2 h-2 rounded-full ${hasConfig ? "bg-emerald-500" : "bg-amber-400"}`}></span>
+              <span className={`inline-block w-2 h-2 rounded-full ${hasConfig ? "bg-emerald-500 animate-pulse" : "bg-amber-400"}`}></span>
               <span>{hasConfig ? "Connected" : "Configure Keys"}</span>
             </button>
           </div>
@@ -231,14 +231,14 @@ function Jobs() {
         </div>
 
         {message && (
-          <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-xs font-bold text-emerald-800 shadow-sm flex items-start gap-2">
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-xs font-bold text-emerald-800 shadow-sm flex items-start gap-2 animate-slide-down">
             <span>✨</span>
             <div className="flex-1">{message}</div>
           </div>
         )}
 
         {error && (
-          <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-bold text-rose-800">
+          <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-bold text-rose-800 animate-slide-down">
             ⚠️ {error}
           </div>
         )}
@@ -246,17 +246,18 @@ function Jobs() {
         {loading && <p className="text-sm text-slate-600 font-semibold">Loading available jobs...</p>}
 
         {!loading && jobs.length === 0 && !error && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
+          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm animate-fade-in-up">
             <p className="text-slate-600 text-sm">No jobs match your search criteria. Try a different keyword!</p>
           </div>
         )}
 
         {!loading && jobs.length > 0 && (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {jobs.map((job) => (
+            {jobs.map((job, idx) => (
               <div
                 key={job.id}
-                className={`flex flex-col justify-between rounded-2xl border bg-white p-6 shadow-sm transition hover:shadow-md ${
+                style={{ animationDelay: `${idx * 60}ms` }}
+                className={`animate-fade-in-up flex flex-col justify-between rounded-2xl border bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
                   job.company?.includes("EY") ? "border-amber-300 ring-1 ring-amber-200" : "border-slate-200 hover:border-indigo-300"
                 }`}
               >
@@ -348,7 +349,7 @@ function Jobs() {
         {/* Web3Forms Settings Modal */}
         {showEmailModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4 animate-scale-pop">
               <div className="flex items-center justify-between border-b pb-3">
                 <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
                   <span>📩</span> Email Notification Setup

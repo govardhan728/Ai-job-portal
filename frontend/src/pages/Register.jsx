@@ -28,9 +28,14 @@ export default function Register() {
     window.dispatchEvent(new Event("storage"));
     setSecurityNotification(deviceAlert);
 
-    // Trigger real welcome email notification via EmailJS
+    // Trigger real welcome email notification via Web3Forms
     try {
-      await sendWelcomeRegistrationEmail({ user });
+      const emailRes = await sendWelcomeRegistrationEmail({ user });
+      if (emailRes?.emailSent) {
+        const mailAlert = `📧 Welcome email sent to ${user.email}!`;
+        localStorage.setItem("lastSecurityAlert", mailAlert);
+        setSecurityNotification(mailAlert);
+      }
     } catch (err) {
       console.error("Failed to send welcome email:", err);
     }
@@ -86,9 +91,9 @@ export default function Register() {
 
   return (
     <div className="flex min-h-[85vh] items-center justify-center bg-slate-50 px-4 py-12">
-      <div className="w-full max-w-md space-y-6 rounded-2xl border border-slate-200 bg-white p-8 shadow-xl">
+      <div className="w-full max-w-md space-y-6 rounded-2xl border border-slate-200 bg-white p-8 shadow-xl animate-fade-in-up">
         <div className="text-center space-y-2">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100 text-2xl text-indigo-700">
+          <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100 text-2xl text-indigo-700 animate-float-slow">
             👤
           </div>
           <h1 className="text-2xl font-extrabold text-slate-900">Create an Account</h1>
@@ -96,7 +101,7 @@ export default function Register() {
         </div>
 
         {securityNotification && (
-          <div className="rounded-xl bg-emerald-50 p-3.5 text-xs font-bold text-emerald-800 border border-emerald-200 animate-pulse flex items-center gap-2">
+          <div className="rounded-xl bg-emerald-50 p-3.5 text-xs font-bold text-emerald-800 border border-emerald-200 animate-slide-down flex items-center gap-2">
             <span>🛡️</span>
             <div>{securityNotification}</div>
           </div>

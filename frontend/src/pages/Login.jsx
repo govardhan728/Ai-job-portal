@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { authService } from "../services/api.js";
+import { sendLoginNotificationEmail } from "../services/emailService.js";
 
 export default function Login() {
   const [form, setForm] = useState({ email: "", password: "" });
@@ -16,17 +17,27 @@ export default function Login() {
 
   const navigate = useNavigate();
 
-  const handleSuccessfulAuth = (user, token) => {
+  const handleSuccessfulAuth = async (user, token) => {
     localStorage.setItem("token", token);
     localStorage.setItem("user", JSON.stringify(user));
 
     const timeString = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const deviceAlert = `🔔 Security Notice: Signed in to ${user.email} from Chrome on Windows device at ${timeString}.`;
+    let deviceAlert = `🔔 Security Notice: Signed in to ${user.email} from your device at ${timeString}.`;
     localStorage.setItem("lastSecurityAlert", deviceAlert);
 
     window.dispatchEvent(new Event("storage"));
-
     setSecurityNotification(deviceAlert);
+
+    try {
+      const emailRes = await sendLoginNotificationEmail({ user });
+      if (emailRes?.emailSent) {
+        deviceAlert = `📧 Sign-in email notification sent to ${user.email}! (${timeString})`;
+        localStorage.setItem("lastSecurityAlert", deviceAlert);
+        setSecurityNotification(deviceAlert);
+      }
+    } catch (err) {
+      console.error("Failed to send login notification email:", err);
+    }
 
     setTimeout(() => {
       const role = user?.role?.toUpperCase();
@@ -81,10 +92,10 @@ export default function Login() {
 
   return (
     <div className="flex min-h-[85vh] items-center justify-center bg-slate-50 px-4 py-12">
-      <div className="w-full max-w-md space-y-6 rounded-2xl border border-slate-200 bg-white p-8 shadow-xl">
+      <div className="w-full max-w-md space-y-6 rounded-2xl border border-slate-200 bg-white p-8 shadow-xl animate-fade-in-up">
         
         <div className="text-center space-y-2">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-2xl text-blue-700">
+          <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-2xl text-blue-700 animate-float-slow">
             🔐
           </div>
           <h1 className="text-2xl font-extrabold text-slate-900">Welcome Back</h1>
@@ -92,7 +103,7 @@ export default function Login() {
         </div>
 
         {securityNotification && (
-          <div className="rounded-xl bg-emerald-50 p-3.5 text-xs font-bold text-emerald-800 border border-emerald-200 animate-pulse flex items-center gap-2">
+          <div className="rounded-xl bg-emerald-50 p-3.5 text-xs font-bold text-emerald-800 border border-emerald-200 animate-slide-down flex items-center gap-2">
             <span>🛡️</span>
             <div>{securityNotification}</div>
           </div>

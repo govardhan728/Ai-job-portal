@@ -7,8 +7,8 @@ export default function Home() {
       
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 py-20 text-white">
-        <div className="mx-auto max-w-6xl px-6 text-center">
-          <span className="inline-block rounded-full bg-white/10 px-4 py-1 text-xs font-semibold uppercase tracking-wider text-blue-200 backdrop-blur-md">
+        <div className="mx-auto max-w-6xl px-6 text-center animate-fade-in-up">
+          <span className="inline-block rounded-full bg-white/10 px-4 py-1 text-xs font-semibold uppercase tracking-wider text-blue-200 backdrop-blur-md animate-float-slow">
             ✨ Next-Gen AI Powered Career Platform
           </span>
 
@@ -46,7 +46,7 @@ export default function Home() {
 
         <div className="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-4">
           
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300 animate-fade-in-up">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-2xl text-blue-700">
               📄
             </div>
@@ -56,7 +56,7 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300 animate-fade-in-up" style={{ animationDelay: "80ms" }}>
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100 text-2xl text-indigo-700">
               🎯
             </div>
@@ -66,7 +66,7 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300 animate-fade-in-up" style={{ animationDelay: "160ms" }}>
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 text-2xl text-emerald-700">
               📊
             </div>
@@ -76,7 +76,7 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300 animate-fade-in-up" style={{ animationDelay: "240ms" }}>
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-purple-100 text-2xl text-purple-700">
               🤖
             </div>

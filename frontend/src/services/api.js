@@ -109,6 +109,17 @@ function handleFallbackRequest(endpoint, options) {
   }
 
   // Student endpoints
+  if (endpoint === "/api/student/profile" && method === "PUT") {
+    const userStr = localStorage.getItem("user");
+    const existing = userStr
+      ? JSON.parse(userStr)
+      : { email: "student@aijobportal.com", fullName: "Alex Johnson", role: "STUDENT", skills: "React, Java, SQL" };
+    const updated = { ...existing, ...body };
+    localStorage.setItem("user", JSON.stringify(updated));
+    window.dispatchEvent(new Event("storage"));
+    return updated;
+  }
+
   if (endpoint === "/api/student/profile") {
     const userStr = localStorage.getItem("user");
     return userStr ? JSON.parse(userStr) : { email: "student@aijobportal.com", fullName: "Alex Johnson", role: "STUDENT", skills: "React, Java, SQL" };
