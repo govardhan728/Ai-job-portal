@@ -1,22 +1,69 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { aiService } from "../services/api.js";
 
 export default function AiResumeAnalyzer() {
-  const [resumeText, setResumeText] = useState("");
+  const fileRef = useRef(null);
+  const [resumeText, setResumeText] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("uploadedResume") || "null");
+      return saved?.extractedText || "";
+    } catch {
+      return "";
+    }
+  });
+  const [uploadedFileName, setUploadedFileName] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("uploadedResume") || "null");
+      return saved?.fileName || "";
+    } catch {
+      return "";
+    }
+  });
   const [targetRole, setTargetRole] = useState("Software Engineer");
-  const [analysis, setAnalysis] = useState(null);
+  const [analysis, setAnalysis] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("uploadedResume") || "null");
+      return saved?.analysis || null;
+    } catch {
+      return null;
+    }
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  const handleFilePick = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    setUploadedFileName(file.name);
+    try {
+      if (file.name.toLowerCase().endsWith(".txt")) {
+        setResumeText(await file.text());
+      } else {
+        const buffer = await file.arrayBuffer();
+        const raw = new TextDecoder("utf-8", { fatal: false }).decode(buffer);
+        const tokens = raw.match(/[A-Za-z0-9+#.@/\-]{2,}/g) || [];
+        setResumeText(`${file.name} ${tokens.slice(0, 1500).join(" ")}`);
+      }
+    } catch {
+      setResumeText(file.name);
+    }
+    e.target.value = "";
+  };
+
   const handleAnalyze = async (e) => {
     e.preventDefault();
-    if (!resumeText.trim()) return;
+    if (!resumeText.trim() && !uploadedFileName) return;
 
     setLoading(true);
     setError(null);
 
     try {
-      const res = await aiService.analyzeResume({ resumeText, targetRole });
+      const res = await aiService.analyzeResume({
+        resumeText: resumeText || uploadedFileName,
+        fileName: uploadedFileName,
+        targetRole,
+      });
       setAnalysis(res);
     } catch (err) {
       setError(err.message || "Failed to analyze resume.");
@@ -51,11 +98,29 @@ export default function AiResumeAnalyzer() {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">Paste Resume Text or Content</label>
+          <div className="flex items-center justify-between mb-1">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+              Upload Resume File or Paste Resume Text
+            </label>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".pdf,.doc,.docx,.txt"
+              onChange={handleFilePick}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-100 transition"
+            >
+              📂 Choose from Folder {uploadedFileName ? `(${uploadedFileName})` : ""}
+            </button>
+          </div>
           <textarea
             rows="6"
             className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm focus:border-blue-500 focus:outline-none"
-            placeholder="Paste your resume content, summary, skills, and project descriptions here..."
+            placeholder="Paste your resume content, or click 'Choose from Folder' above..."
             value={resumeText}
             onChange={(e) => setResumeText(e.target.value)}
             required

@@ -85,6 +85,16 @@ public class StudentController {
         }
     }
 
+    @DeleteMapping("/save/{jobId}")
+    public ResponseEntity<?> unsaveJob(@PathVariable Long jobId) {
+        try {
+            savedJobService.unsaveJob(currentUser().getId(), jobId);
+            return ResponseEntity.ok(new ApiResponse(true, "Job removed from saved list"));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(new ApiResponse(false, ex.getMessage()));
+        }
+    }
+
     @GetMapping("/saved-jobs")
     public List<Job> getSavedJobs() {
         return savedJobService.getSavedJobsForUser(currentUser().getId());

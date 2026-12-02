@@ -12,6 +12,7 @@ function Jobs() {
   const [gapData, setGapData] = useState(null);
   const [gapLoading, setGapLoading] = useState(false);
   const [applyingJobId, setApplyingJobId] = useState(null);
+  const [savedJobIds, setSavedJobIds] = useState([]);
 
   // Web3Forms Settings Modal State
   const [showEmailModal, setShowEmailModal] = useState(false);
@@ -30,7 +31,19 @@ function Jobs() {
 
   useEffect(() => {
     loadJobs();
+    loadSavedIds();
   }, []);
+
+  const loadSavedIds = async () => {
+    try {
+      const saved = await studentService.savedJobs();
+      if (Array.isArray(saved)) {
+        setSavedJobIds(saved.map((j) => j.id));
+      }
+    } catch {
+      // ignore if logged out
+    }
+  };
 
   const loadJobs = async () => {
     try {
@@ -126,12 +139,19 @@ function Jobs() {
     }
   };
 
-  const handleSave = async (jobId) => {
+  const handleToggleSave = async (jobId) => {
     try {
       setMessage("");
       setError("");
-      await studentService.saveJob(jobId);
-      setMessage("⭐ Job saved to your dashboard!");
+      if (savedJobIds.includes(jobId)) {
+        await studentService.unsaveJob(jobId);
+        setSavedJobIds((prev) => prev.filter((id) => id !== jobId));
+        setMessage("🗑️ Job removed from your saved list.");
+      } else {
+        await studentService.saveJob(jobId);
+        setSavedJobIds((prev) => [...prev, jobId]);
+        setMessage("⭐ Job saved to your dashboard!");
+      }
     } catch (err) {
       setError(err.message || "Please login as Student to save jobs.");
     }
@@ -301,10 +321,14 @@ function Jobs() {
                       {applyingJobId === job.id ? "Submitting & Sending Mail..." : "Apply Now"}
                     </button>
                     <button
-                      onClick={() => handleSave(job.id)}
-                      className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
+                      onClick={() => handleToggleSave(job.id)}
+                      className={`rounded-lg border px-3 py-2 text-xs font-bold transition ${
+                        savedJobIds.includes(job.id)
+                          ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700"
+                          : "border-slate-300 text-slate-700 hover:bg-slate-100"
+                      }`}
                     >
-                      ⭐ Save
+                      {savedJobIds.includes(job.id) ? "✕ Remove Saved" : "⭐ Save"}
                     </button>
                   </div>
 

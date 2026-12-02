@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { authService } from "../services/api.js";
-import { sendLoginNotificationEmail } from "../services/emailService.js";
 
 export default function Login() {
   const [form, setForm] = useState({ email: "", password: "" });
@@ -17,38 +16,19 @@ export default function Login() {
 
   const navigate = useNavigate();
 
-  const handleSuccessfulAuth = async (user, token) => {
+  const handleSuccessfulAuth = (user, token) => {
     localStorage.setItem("token", token);
     localStorage.setItem("user", JSON.stringify(user));
-
-    const timeString = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    let deviceAlert = `🔔 Security Notice: Signed in to ${user.email} from your device at ${timeString}.`;
-    localStorage.setItem("lastSecurityAlert", deviceAlert);
-
     window.dispatchEvent(new Event("storage"));
-    setSecurityNotification(deviceAlert);
 
-    try {
-      const emailRes = await sendLoginNotificationEmail({ user });
-      if (emailRes?.emailSent) {
-        deviceAlert = `📧 Sign-in email notification sent to ${user.email}! (${timeString})`;
-        localStorage.setItem("lastSecurityAlert", deviceAlert);
-        setSecurityNotification(deviceAlert);
-      }
-    } catch (err) {
-      console.error("Failed to send login notification email:", err);
+    const role = user?.role?.toUpperCase();
+    if (role === "STUDENT") {
+      navigate("/student-dashboard");
+    } else if (role === "RECRUITER") {
+      navigate("/recruiter-dashboard");
+    } else {
+      navigate("/jobs");
     }
-
-    setTimeout(() => {
-      const role = user?.role?.toUpperCase();
-      if (role === "STUDENT") {
-        navigate("/student-dashboard");
-      } else if (role === "RECRUITER") {
-        navigate("/recruiter-dashboard");
-      } else {
-        navigate("/jobs");
-      }
-    }, 1200);
   };
 
   const handleSubmit = async (e) => {

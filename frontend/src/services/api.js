@@ -10,7 +10,7 @@ const FALLBACK_JOBS = [
     salary: "$120,000 - $140,000",
     experience: "1-3 Years",
     jobType: "Full-Time",
-    description: "Looking for an energetic Frontend Engineer proficient in React, Tailwind CSS, JavaScript, and Modern UI design.",
+    description: "Looking for an energetic Frontend Engineer proficient in React, Tailwind CSS, JavaScript, TypeScript, HTML5, CSS3, and Modern UI design.",
   },
   {
     id: 2,
@@ -20,7 +20,7 @@ const FALLBACK_JOBS = [
     salary: "$130,000 - $155,000",
     experience: "2-4 Years",
     jobType: "Full-Time",
-    description: "Build robust REST APIs, Microservices, Spring Security JWT, and MySQL database architectures.",
+    description: "Build robust REST APIs, Microservices, Java, Spring Boot, Spring Security JWT, Docker, and MySQL/SQL database architectures.",
   },
   {
     id: 3,
@@ -30,7 +30,7 @@ const FALLBACK_JOBS = [
     salary: "$145,000 - $170,000",
     experience: "0-2 Years",
     jobType: "Full-Time",
-    description: "Develop end-to-end web applications with React frontend, Spring Boot backend, and LLM AI integrations.",
+    description: "Develop end-to-end web applications with React, JavaScript, Node.js, Spring Boot, Python, REST APIs, and LLM AI integrations.",
   },
   {
     id: 4,
@@ -40,7 +40,7 @@ const FALLBACK_JOBS = [
     salary: "$95,000 - $115,000",
     experience: "0-1 Years",
     jobType: "Contract",
-    description: "Design and implement modern responsive user interfaces using React, HTML5, CSS3, and Figma.",
+    description: "Design and implement modern responsive user interfaces using React, HTML5, CSS3, Tailwind CSS, JavaScript, and Figma.",
   },
   {
     id: 5,
@@ -50,7 +50,7 @@ const FALLBACK_JOBS = [
     salary: "$110,000 - $135,000",
     experience: "1-2 Years",
     jobType: "Full-Time",
-    description: "Analyze datasets, build ML recommendation models, and integrate intelligent search algorithms.",
+    description: "Analyze datasets with Python, SQL, Machine Learning, Pandas, AWS, and build intelligent search algorithms.",
   },
   {
     id: 6,
@@ -60,9 +60,91 @@ const FALLBACK_JOBS = [
     salary: "$115,000 - $140,000",
     experience: "0-2 Years",
     jobType: "Full-Time",
-    description: "Join EY Technology Consulting. Build high-scale digital platforms, cloud integrations, and enterprise AI web applications.",
+    description: "Join EY Technology Consulting. Build high-scale digital platforms with Java, React, SQL, Cloud AWS, Git, and enterprise AI web applications.",
   }
 ];
+
+const KNOWN_SKILLS = [
+  "React", "JavaScript", "TypeScript", "HTML5", "CSS3", "Tailwind CSS", "Node.js",
+  "Next.js", "Java", "Spring Boot", "Python", "SQL", "MySQL", "MongoDB",
+  "Docker", "Kubernetes", "AWS", "Git", "REST APIs", "Microservices",
+  "Machine Learning", "AI", "Figma", "C++", "Pandas", "Angular"
+];
+
+function getAllAvailableJobs() {
+  try {
+    const recruiterJobs = JSON.parse(localStorage.getItem("recruiterJobsList") || "[]");
+    if (Array.isArray(recruiterJobs) && recruiterJobs.length > 0) {
+      const customOnly = recruiterJobs.filter(
+        (rj) => !FALLBACK_JOBS.some((fj) => fj.id === rj.id)
+      );
+      return [...customOnly, ...FALLBACK_JOBS];
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return FALLBACK_JOBS;
+}
+
+function getRecruiterJobs() {
+  try {
+    const saved = localStorage.getItem("recruiterJobsList");
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  const initial = FALLBACK_JOBS.slice(0, 3);
+  localStorage.setItem("recruiterJobsList", JSON.stringify(initial));
+  return initial;
+}
+
+function extractSkillsFromText(text = "") {
+  const lower = text.toLowerCase();
+  const found = KNOWN_SKILLS.filter((skill) => {
+    const s = skill.toLowerCase();
+    if (s === "ai") return /\bai\b|artificial intelligence|llm/i.test(text);
+    if (s === "git") return /\bgit\b|github/i.test(text);
+    if (s === "java") return /\bjava\b/i.test(text);
+    if (s === "sql") return /\bsql\b|mysql|postgres/i.test(text);
+    if (s === "c++") return /c\+\+/i.test(text);
+    return lower.includes(s);
+  });
+  return found.length > 0 ? found : ["Java", "React", "JavaScript", "SQL", "Git"];
+}
+
+function scoreJobsForSkills(skillsList = []) {
+  const normalized = skillsList.map((s) => s.toLowerCase());
+  const allJobs = getAllAvailableJobs();
+
+  return allJobs
+    .map((job) => {
+      const jobText = `${job.title} ${job.description}`.toLowerCase();
+      const jobSkills = KNOWN_SKILLS.filter((k) => jobText.includes(k.toLowerCase()));
+      const matched = jobSkills.filter((js) =>
+        normalized.some((us) => us.includes(js.toLowerCase()) || js.toLowerCase().includes(us))
+      );
+      const missing = jobSkills.filter((js) => !matched.includes(js));
+      const baseRatio = jobSkills.length > 0 ? matched.length / jobSkills.length : 0.5;
+      const matchPercentage = Math.min(98, Math.max(58, Math.round(52 + baseRatio * 44)));
+
+      const fitReason =
+        matched.length > 0
+          ? `Strong alignment with ${matched.slice(0, 4).join(", ")} found in your resume.`
+          : `Good foundational fit for ${job.title} — build ${missing.slice(0, 2).join(", ")} to boost readiness.`;
+
+      return {
+        job,
+        matchPercentage,
+        matchedSkills: matched,
+        missingSkills: missing,
+        fitReason,
+      };
+    })
+    .sort((a, b) => b.matchPercentage - a.matchPercentage);
+}
 
 // Helper to handle client-side fallback responses when backend is offline/deployed
 function handleFallbackRequest(endpoint, options) {
@@ -72,7 +154,7 @@ function handleFallbackRequest(endpoint, options) {
   // Auth endpoints
   if (endpoint === "/api/auth/login") {
     const email = body.email || "student@aijobportal.com";
-    const role = email.includes("recruiter") ? "RECRUITER" : "STUDENT";
+    const role = email.toLowerCase().includes("recruiter") ? "RECRUITER" : "STUDENT";
     return {
       token: "demo-jwt-token-2026",
       user: { id: 1, email, fullName: email.split("@")[0], role, skills: "React, Java, SQL" }
@@ -92,9 +174,10 @@ function handleFallbackRequest(endpoint, options) {
   if (endpoint === "/api/jobs" || endpoint.startsWith("/api/jobs/search")) {
     const url = new URL(`http://dummy.com${endpoint}`);
     const keyword = url.searchParams.get("keyword") || "";
-    if (!keyword) return FALLBACK_JOBS;
+    const allJobs = getAllAvailableJobs();
+    if (!keyword) return allJobs;
     const lower = keyword.toLowerCase();
-    return FALLBACK_JOBS.filter(
+    return allJobs.filter(
       (j) =>
         j.title.toLowerCase().includes(lower) ||
         j.company.toLowerCase().includes(lower) ||
@@ -105,7 +188,116 @@ function handleFallbackRequest(endpoint, options) {
 
   if (endpoint.startsWith("/api/jobs/")) {
     const id = parseInt(endpoint.split("/").pop());
-    return FALLBACK_JOBS.find((j) => j.id === id) || FALLBACK_JOBS[0];
+    const allJobs = getAllAvailableJobs();
+    return allJobs.find((j) => j.id === id) || allJobs[0];
+  }
+
+  // Recruiter endpoints
+  if (endpoint === "/api/recruiter/jobs" && method === "GET") {
+    return getRecruiterJobs();
+  }
+
+  if (endpoint === "/api/recruiter/jobs" && method === "POST") {
+    const current = getRecruiterJobs();
+    const newJob = {
+      id: Date.now(),
+      title: body.title || "Software Engineer",
+      company: body.company || "Tech Corp",
+      location: body.location || "Remote",
+      salary: body.salary || "Competitive",
+      description: body.description || "Exciting software engineering role.",
+      jobType: "Full-Time",
+    };
+    const updated = [newJob, ...current];
+    localStorage.setItem("recruiterJobsList", JSON.stringify(updated));
+    return newJob;
+  }
+
+  if (endpoint.startsWith("/api/recruiter/jobs/") && method === "PUT") {
+    const id = parseInt(endpoint.split("/").pop());
+    const updated = getRecruiterJobs().map((j) => (j.id === id ? { ...j, ...body } : j));
+    localStorage.setItem("recruiterJobsList", JSON.stringify(updated));
+    return updated.find((j) => j.id === id) || { success: true };
+  }
+
+  if (endpoint.startsWith("/api/recruiter/jobs/") && method === "DELETE") {
+    const id = parseInt(endpoint.split("/").pop());
+    const filtered = getRecruiterJobs().filter((j) => j.id !== id);
+    localStorage.setItem("recruiterJobsList", JSON.stringify(filtered));
+    return { success: true, message: "Job deleted successfully" };
+  }
+
+  if (endpoint.startsWith("/api/recruiter/applicants/")) {
+    const jobId = parseInt(endpoint.split("/").pop());
+    const job = getAllAvailableJobs().find((j) => j.id === jobId);
+    const currentUser = (() => {
+      try {
+        return JSON.parse(localStorage.getItem("user") || "null");
+      } catch {
+        return null;
+      }
+    })();
+    const appliedList = (() => {
+      try {
+        return JSON.parse(localStorage.getItem("appliedJobsList") || "[]");
+      } catch {
+        return [];
+      }
+    })();
+    const uploadedResume = (() => {
+      try {
+        return JSON.parse(localStorage.getItem("uploadedResume") || "null");
+      } catch {
+        return null;
+      }
+    })();
+
+    const demoApplicants = [
+      {
+        id: 9001,
+        status: "APPLIED",
+        appliedDate: new Date().toLocaleDateString(),
+        atsScore: 89,
+        applicant: {
+          fullName: "Aarav Sharma",
+          email: "aarav.sharma@example.com",
+          skills: "React, Java, Spring Boot, SQL",
+          resumeName: "Aarav_Sharma_Resume.pdf",
+        },
+        job,
+      },
+      {
+        id: 9002,
+        status: "SHORTLISTED",
+        appliedDate: new Date().toLocaleDateString(),
+        atsScore: 93,
+        applicant: {
+          fullName: "Priya Reddy",
+          email: "priya.reddy@example.com",
+          skills: "TypeScript, React, Python, AWS, Docker",
+          resumeName: "Priya_Reddy_CV.pdf",
+        },
+        job,
+      },
+    ];
+
+    if (currentUser && appliedList.some((j) => j.id === jobId)) {
+      demoApplicants.unshift({
+        id: 9000,
+        status: "APPLIED",
+        appliedDate: new Date().toLocaleDateString(),
+        atsScore: uploadedResume?.analysis?.atsScore || 86,
+        applicant: {
+          fullName: currentUser.fullName || currentUser.email?.split("@")[0] || "Candidate",
+          email: currentUser.email,
+          skills: currentUser.skills || "React, Java, SQL",
+          resumeName: uploadedResume?.fileName || currentUser.resumeName || "Resume.pdf",
+        },
+        job,
+      });
+    }
+
+    return demoApplicants;
   }
 
   // Student endpoints
@@ -135,9 +327,17 @@ function handleFallbackRequest(endpoint, options) {
     return applied ? JSON.parse(applied) : [FALLBACK_JOBS[0], FALLBACK_JOBS[2]];
   }
 
+  if (endpoint.startsWith("/api/student/save/") && method === "DELETE") {
+    const jobId = parseInt(endpoint.split("/").pop());
+    const saved = JSON.parse(localStorage.getItem("savedJobsList") || "[]");
+    const updated = saved.filter((j) => j.id !== jobId);
+    localStorage.setItem("savedJobsList", JSON.stringify(updated));
+    return { success: true, message: "Job removed from saved list!" };
+  }
+
   if (endpoint.startsWith("/api/student/save/")) {
     const jobId = parseInt(endpoint.split("/").pop());
-    const job = FALLBACK_JOBS.find((j) => j.id === jobId) || FALLBACK_JOBS[0];
+    const job = getAllAvailableJobs().find((j) => j.id === jobId) || FALLBACK_JOBS[0];
     const saved = JSON.parse(localStorage.getItem("savedJobsList") || "[]");
     if (!saved.some((j) => j.id === job.id)) {
       saved.push(job);
@@ -148,7 +348,7 @@ function handleFallbackRequest(endpoint, options) {
 
   if (endpoint.startsWith("/api/student/apply/")) {
     const jobId = parseInt(endpoint.split("/").pop());
-    const job = FALLBACK_JOBS.find((j) => j.id === jobId) || FALLBACK_JOBS[0];
+    const job = getAllAvailableJobs().find((j) => j.id === jobId) || FALLBACK_JOBS[0];
     const applied = JSON.parse(localStorage.getItem("appliedJobsList") || "[]");
     if (!applied.some((j) => j.id === job.id)) {
       applied.push(job);
@@ -159,28 +359,71 @@ function handleFallbackRequest(endpoint, options) {
 
   // AI Endpoints
   if (endpoint === "/api/ai/analyze-resume") {
+    const combinedText = `${body.resumeText || ""} ${body.fileName || ""}`.trim();
+    const detectedSkills = extractSkillsFromText(combinedText);
+    const desiredSkills = ["React", "TypeScript", "Java", "Spring Boot", "SQL", "Docker", "AWS", "Git", "REST APIs"];
+    const missingSkills = desiredSkills.filter(
+      (s) => !detectedSkills.some((d) => d.toLowerCase() === s.toLowerCase())
+    );
+
+    const hasQuantifiedMetrics = /\d+%|\d+\s*(years|yrs|projects|users)/i.test(combinedText);
+    const hasContactOrSections = /experience|education|project|skills|github|linkedin|@/i.test(combinedText);
+    const atsScore = Math.min(
+      97,
+      Math.max(68, 62 + detectedSkills.length * 4 + (hasContactOrSections ? 6 : 0) + (hasQuantifiedMetrics ? 5 : 0))
+    );
+    const overallScore = Math.min(96, Math.max(66, atsScore - 2));
+    const suitableJobs = scoreJobsForSkills(detectedSkills).slice(0, 4);
+
     return {
-      atsScore: 88,
-      matchingSkills: ["React", "JavaScript", "HTML5", "CSS3", "Tailwind CSS"],
-      missingSkills: ["TypeScript", "Next.js", "Docker"],
-      recommendation: "Your resume is strong for Frontend Developer roles! Consider adding TypeScript for senior positions.",
+      atsScore,
+      overallScore,
+      detectedSkills,
+      matchingSkills: detectedSkills,
+      missingSkills: missingSkills.slice(0, 5),
+      summary: `Your resume scored ${atsScore}/100 on ATS compatibility for ${body.targetRole || "Software Engineering"} roles with ${detectedSkills.length} key technical skills detected.`,
+      suggestions: [
+        missingSkills[0] ? `Add ${missingSkills[0]} and ${missingSkills[1] || "cloud deployment"} keywords to match top job descriptions.` : "Strong keyword coverage across core full-stack technologies!",
+        "Include measurable impact in bullet points (e.g., 'Reduced API response time by 35%').",
+        "Keep section headers standard (Skills, Experience, Projects, Education) for clean ATS parsing.",
+      ],
+      suitableJobs,
     };
   }
 
   if (endpoint === "/api/ai/job-recommendations") {
-    return [
-      { job: FALLBACK_JOBS[0], matchScore: 95, explanation: "High match for React and Frontend skills." },
-      { job: FALLBACK_JOBS[2], matchScore: 88, explanation: "Great match for Full Stack web development." },
-      { job: FALLBACK_JOBS[3], matchScore: 82, explanation: "Solid alignment with UI/UX responsive design." },
-    ];
+    const skillTokens = (body.skills || "Java, React, SQL")
+      .split(/[,;\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return scoreJobsForSkills(skillTokens);
   }
 
   if (endpoint === "/api/ai/skill-gap") {
+    const jobId = parseInt(body.jobId || 1);
+    const job = getAllAvailableJobs().find((j) => j.id === jobId) || FALLBACK_JOBS[0];
+    const userSkills = (body.skills || "Java, React, SQL")
+      .split(/[,;\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const jobText = `${job.title} ${job.description}`.toLowerCase();
+    const required = KNOWN_SKILLS.filter((k) => jobText.includes(k.toLowerCase()));
+    const matchingSkills = required.filter((r) =>
+      userSkills.some((u) => u.toLowerCase() === r.toLowerCase())
+    );
+    const missingSkills = required.filter((r) => !matchingSkills.includes(r));
+    const matchPercentage = required.length > 0 ? Math.min(96, Math.max(55, Math.round(50 + (matchingSkills.length / required.length) * 46))) : 80;
+
     return {
-      jobId: 1,
-      matchedSkills: ["React", "JavaScript", "HTML/CSS"],
-      missingSkills: ["TypeScript"],
-      matchPercentage: 85,
+      jobId,
+      matchedSkills: matchingSkills,
+      matchingSkills,
+      missingSkills,
+      matchPercentage,
+      recommendedCourses: missingSkills.slice(0, 3).map((s) => `Practical ${s} Mastery & Real-World Projects`),
+      roadmapAdvice: missingSkills.length > 0
+        ? `Focus next 2-3 weeks on ${missingSkills.slice(0, 2).join(" and ")} to raise your readiness for ${job.company}.`
+        : `You already cover the core stack for ${job.title}! Focus on mock interviews and system design.`,
     };
   }
 
@@ -188,45 +431,26 @@ function handleFallbackRequest(endpoint, options) {
     const msg = (body.message || "").toLowerCase();
     let reply = "";
 
-    // Eligibility / Company questions
     if (msg.includes("eligab") || msg.includes("eligible") || msg.includes("company") || msg.includes("qualify")) {
       reply = "Based on your profile skills (React, Java, SQL), you are eligible for most mid-level Software Developer and Frontend Engineer positions! Companies like Google, Microsoft, Amazon, and many startups actively hire candidates with your skill set. Focus on building 2-3 strong portfolio projects to stand out.";
-    }
-    // Job suitability
-    else if (msg.includes("suitable") || msg.includes("best job") || msg.includes("which job") || msg.includes("right job") || msg.includes("career")) {
-      reply = "Based on your skills, here are the top 3 most suitable roles for you:\n\n🥇 Frontend Developer (React.js) — 95% match\n🥈 Full Stack AI Developer — 88% match\n🥉 UI/UX & Frontend Specialist — 82% match\n\nI recommend applying for Frontend Developer roles first, as your React skills are in very high demand right now!";
-    }
-    // Resume help
-    else if (msg.includes("resume") || msg.includes("cv") || msg.includes("ats")) {
-      reply = "Here are my top resume optimization tips:\n\n✅ Use keywords from the job description (React, JavaScript, REST APIs)\n✅ Quantify achievements: 'Improved load time by 40%' instead of 'Improved performance'\n✅ Keep it to 1 page for 0-5 years experience\n✅ Add a 'Projects' section showcasing your GitHub repos\n✅ Use a clean, ATS-friendly format (no fancy graphics)\n\nYour current ATS score estimate: 88/100 — Great!";
-    }
-    // Interview prep
-    else if (msg.includes("interview") || msg.includes("prepare") || msg.includes("question")) {
-      reply = "Here's your personalized interview prep plan:\n\n📋 Technical Round:\n• Practice React hooks, state management, and component lifecycle\n• Review Java OOP concepts and Spring Boot REST API design\n• SQL queries: JOINs, GROUP BY, subqueries\n\n💬 Behavioral Round:\n• Use the STAR method (Situation, Task, Action, Result)\n• Prepare stories about teamwork, conflict resolution, and leadership\n\n🎯 Common Questions:\n1. Tell me about yourself\n2. Why do you want to work here?\n3. Describe a challenging project you built";
-    }
-    // Salary questions
-    else if (msg.includes("salary") || msg.includes("pay") || msg.includes("compensation") || msg.includes("ctc")) {
-      reply = "Average salary ranges for your skill level:\n\n💰 Frontend Developer: $95,000 – $140,000/year\n💰 Full Stack Developer: $110,000 – $155,000/year\n💰 React.js Specialist: $100,000 – $145,000/year\n\nTips to negotiate higher:\n• Show portfolio projects with live demos\n• Highlight AI/ML integrations in your work\n• Get AWS or Google Cloud certifications";
-    }
-    // Skills / Learning
-    else if (msg.includes("skill") || msg.includes("learn") || msg.includes("course") || msg.includes("improve") || msg.includes("study")) {
-      reply = "Based on current market trends, here are the top skills to learn next:\n\n🔥 High Priority:\n1. TypeScript — Required by 70% of React job postings\n2. Next.js — Server-side rendering & modern React framework\n3. Docker & Kubernetes — DevOps is a major salary booster\n\n📚 Recommended Free Courses:\n• React + TypeScript: freeCodeCamp.org\n• System Design: YouTube (Gaurav Sen)\n• DSA Practice: LeetCode (solve 2 problems daily)";
-    }
-    // Job search / Apply
-    else if (msg.includes("apply") || msg.includes("search") || msg.includes("find job") || msg.includes("hiring") || msg.includes("openings")) {
-      reply = "We currently have 5 open positions matching your skills!\n\n📌 Top Matches:\n1. Frontend Developer (React.js) at Google Cloud Labs — Remote\n2. Full Stack AI Developer at OpenAI Research Partner — Hybrid/NY\n3. Java Backend Engineer at Microsoft Security — Seattle\n\n👉 Go to the 'Browse Jobs' tab to apply directly! You can also use the AI Resume Analyzer to optimize your application.";
-    }
-    // Greetings
-    else if (msg.includes("hello") || msg.includes("hi") || msg.includes("hey") || msg.includes("good")) {
-      reply = "Hello! 👋 I'm your AI Career Assistant. I can help you with:\n\n🎯 Job suitability analysis\n📄 Resume & ATS optimization\n💼 Interview preparation\n💰 Salary insights\n📚 Skill recommendations\n\nJust ask me anything about your career!";
-    }
-    // Thank you
-    else if (msg.includes("thank") || msg.includes("thanks") || msg.includes("helpful")) {
-      reply = "You're welcome! 😊 I'm always here to help with your career journey. Feel free to ask me anything anytime — whether it's about jobs, resumes, interviews, or skills. Good luck! 🚀";
-    }
-    // Default intelligent response
-    else {
-      reply = `Great question! Here's what I can tell you based on your profile:\n\n🎯 Your top matching roles: Frontend Developer, Full Stack Developer, UI/UX Engineer\n📊 Your estimated market readiness: 85%\n💡 Quick tip: "${msg.length > 20 ? msg.slice(0, 40) + '...' : msg}" — To give you the best answer, try asking about specific topics like:\n\n• "Which job is suitable for me?"\n• "How to prepare for interviews?"\n• "Review my resume"\n• "What salary can I expect?"\n• "What skills should I learn next?"`;
+    } else if (msg.includes("suitable") || msg.includes("best job") || msg.includes("which job") || msg.includes("right job") || msg.includes("career")) {
+      reply = "Based on your skills, here are the top 3 most suitable roles for you:\n\n🥇 Frontend Developer (React.js) — 95% match\n🥈 Full Stack AI Developer — 88% match\n🥉 UI/UX & Frontend Specialist — 82% match\n\nI recommend uploading your resume in Upload Resume to see your exact ATS score and personalized matches!";
+    } else if (msg.includes("resume") || msg.includes("cv") || msg.includes("ats")) {
+      reply = "Upload your resume on the Upload Resume page to immediately check your ATS score, detected skills, and best matching jobs!";
+    } else if (msg.includes("interview") || msg.includes("prepare") || msg.includes("question")) {
+      reply = "Here's your personalized interview prep plan:\n\n📋 Technical Round:\n• Practice React hooks, state management, and component lifecycle\n• Review Java OOP concepts and Spring Boot REST API design\n• SQL queries: JOINs, GROUP BY, subqueries\n\n💬 Behavioral Round:\n• Use the STAR method (Situation, Task, Action, Result)";
+    } else if (msg.includes("salary") || msg.includes("pay") || msg.includes("compensation") || msg.includes("ctc")) {
+      reply = "Average salary ranges for your skill level:\n\n💰 Frontend Developer: $95,000 – $140,000/year\n💰 Full Stack Developer: $110,000 – $155,000/year\n💰 React.js Specialist: $100,000 – $145,000/year";
+    } else if (msg.includes("skill") || msg.includes("learn") || msg.includes("course") || msg.includes("improve") || msg.includes("study")) {
+      reply = "Based on current market trends, top skills to learn next:\n\n1. TypeScript — Required by 70% of React job postings\n2. Next.js — Modern React framework\n3. Docker & Kubernetes — DevOps boost";
+    } else if (msg.includes("apply") || msg.includes("search") || msg.includes("find job") || msg.includes("hiring") || msg.includes("openings")) {
+      reply = "Go to Browse Jobs to apply directly with 1-click email notifications, or Upload Resume to get your ATS score and suitable job recommendations!";
+    } else if (msg.includes("hello") || msg.includes("hi") || msg.includes("hey") || msg.includes("good")) {
+      reply = "Hello! 👋 I'm your AI Career Assistant. Ask me about suitable jobs, resume ATS score, interview prep, or skills!";
+    } else if (msg.includes("thank") || msg.includes("thanks") || msg.includes("helpful")) {
+      reply = "You're welcome! 😊 Good luck with your applications! 🚀";
+    } else {
+      reply = `Great question! Try uploading your resume on Upload Resume for an instant ATS score & suitable job list, or ask about:\n• "Which job is suitable for me?"\n• "How to prepare for interviews?"\n• "What skills should I learn next?"`;
     }
 
     return { response: reply };
@@ -270,16 +494,10 @@ async function request(endpoint, options = {}) {
 
     return data;
   } catch (error) {
-    // If backend is offline or network fails (e.g. deployed on Vercel), serve intelligent fallback data
     console.warn(`Backend fetch failed for ${endpoint}, using seamless fallback mode.`, error);
     return handleFallbackRequest(endpoint, options);
   }
 }
-
-
-/* =========================
-   AUTH SERVICE
-========================= */
 
 export const authService = {
   login: (data) =>
@@ -301,33 +519,17 @@ export const authService = {
     }),
 };
 
-
-/* =========================
-   JOB SERVICE
-========================= */
-
 export const jobService = {
-  getAllJobs: () =>
-    request("/api/jobs"),
+  getAllJobs: () => request("/api/jobs"),
 
   search: (keyword = "") =>
-    request(
-      `/api/jobs/search?keyword=${encodeURIComponent(keyword)}`
-    ),
+    request(`/api/jobs/search?keyword=${encodeURIComponent(keyword)}`),
 
-  getJobById: (id) =>
-    request(`/api/jobs/${id}`),
+  getJobById: (id) => request(`/api/jobs/${id}`),
 };
 
-
-/* =========================
-   STUDENT SERVICE
-========================= */
-
 export const studentService = {
-
-  profile: () =>
-    request("/api/student/profile"),
+  profile: () => request("/api/student/profile"),
 
   updateProfile: (data) =>
     request("/api/student/profile", {
@@ -335,34 +537,28 @@ export const studentService = {
       body: JSON.stringify(data),
     }),
 
-  savedJobs: () =>
-    request("/api/student/saved-jobs"),
+  savedJobs: () => request("/api/student/saved-jobs"),
 
-  appliedJobs: () =>
-    request("/api/student/applied-jobs"),
+  appliedJobs: () => request("/api/student/applied-jobs"),
 
-  /* Apply to a job */
   applyToJob: (jobId) =>
     request(`/api/student/apply/${jobId}`, {
       method: "POST",
     }),
 
-  /* Save a job */
   saveJob: (jobId) =>
     request(`/api/student/save/${jobId}`, {
       method: "POST",
     }),
+
+  unsaveJob: (jobId) =>
+    request(`/api/student/save/${jobId}`, {
+      method: "DELETE",
+    }),
 };
 
-
-/* =========================
-   RECRUITER SERVICE
-========================= */
-
 export const recruiterService = {
-
-  jobs: () =>
-    request("/api/recruiter/jobs"),
+  jobs: () => request("/api/recruiter/jobs"),
 
   createJob: (data) =>
     request("/api/recruiter/jobs", {
@@ -380,12 +576,9 @@ export const recruiterService = {
     request(`/api/recruiter/jobs/${id}`, {
       method: "DELETE",
     }),
+
+  applicants: (jobId) => request(`/api/recruiter/applicants/${jobId}`),
 };
-
-
-/* =========================
-   AI SERVICE
-========================= */
 
 export const aiService = {
   analyzeResume: (data) =>
@@ -412,11 +605,6 @@ export const aiService = {
       body: JSON.stringify({ message, userRole: "STUDENT", currentSkills }),
     }),
 };
-
-
-/* =========================
-   DEFAULT API
-========================= */
 
 const api = {
   authService,

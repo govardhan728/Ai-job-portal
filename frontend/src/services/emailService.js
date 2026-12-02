@@ -39,7 +39,7 @@ export const triggerDeviceNotification = (title, body) => {
 };
 
 /**
- * Shared Web3Forms sender so login, signup, and job-application alerts reuse one path.
+ * Shared Web3Forms sender so signup and job-application alerts reuse one path.
  */
 const sendWeb3FormsEmail = async ({ subject, to, message }) => {
   const config = getEmailConfig();
@@ -71,49 +71,6 @@ const sendWeb3FormsEmail = async ({ subject, to, message }) => {
   }
 };
 
-export const sendLoginNotificationEmail = async ({ user }) => {
-  const config = getEmailConfig();
-  const userEmail = user?.email || config.toEmail || "";
-  const userName = user?.fullName || (userEmail ? userEmail.split("@")[0] : "User");
-  const loginTime = new Date().toLocaleString();
-
-  triggerDeviceNotification(
-    "🔐 Signed In to AI Job Portal",
-    `Welcome back, ${userName}! Signed in at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`
-  );
-
-  if (!userEmail) {
-    return { success: true, emailSent: false };
-  }
-
-  const res = await sendWeb3FormsEmail({
-    subject: `🔐 New Sign-In Alert – AI Job Portal`,
-    to: userEmail,
-    message: `
-Hi ${userName},
-
-You just signed in to AI Job Portal! 🔐
-
-📋 Sign-In Details:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Account   : ${userEmail}
-Role      : ${user?.role || "STUDENT"}
-Time      : ${loginTime}
-Platform  : AI Job Portal Web
-━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-You are ready to browse jobs and apply with 1-click email alerts.
-
-Explore jobs now: https://ai-job-portal-sigma-three.vercel.app/jobs
-
-Best regards,
-AI Job Portal Team
-    `.trim(),
-  });
-
-  return { success: true, ...res, userEmail };
-};
-
 export const sendWelcomeRegistrationEmail = async ({ user }) => {
   const userEmail = user?.email || "";
   const userName = user?.fullName || (userEmail ? userEmail.split("@")[0] : "New User");
@@ -139,7 +96,7 @@ Your account has been successfully created.
 
 You can now:
 • Browse AI-powered job listings
-• Upload your resume directly from your device
+• Upload your resume to check your ATS score & matched jobs
 • Apply with one click and get instant email confirmations
 
 Start exploring: https://ai-job-portal-sigma-three.vercel.app/jobs

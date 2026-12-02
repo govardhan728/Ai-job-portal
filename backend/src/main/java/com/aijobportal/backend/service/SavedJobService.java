@@ -40,6 +40,16 @@ public class SavedJobService {
         userRepository.save(user);
     }
 
+    public void unsaveJob(Long userId, Long jobId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (user.getSavedJobs() != null) {
+            user.getSavedJobs().removeIf(j -> j.getId().equals(jobId));
+            userRepository.save(user);
+        }
+    }
+
     public List<Job> getSavedJobsForUser(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));

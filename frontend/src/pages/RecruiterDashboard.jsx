@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { recruiterService } from "../services/api.js";
 
 export default function RecruiterDashboard() {
@@ -22,8 +23,7 @@ export default function RecruiterDashboard() {
 
   return (
     <div className="min-h-screen bg-slate-50 p-6 md:p-10">
-      <div className="mx-auto max-w-6xl space-y-6">
-        
+      <div className="mx-auto max-w-6xl space-y-6 animate-fade-in-up">
         {/* Recruiter Header */}
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -38,24 +38,24 @@ export default function RecruiterDashboard() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <a
+              <Link
                 className="rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow hover:from-blue-700 hover:to-indigo-700 transition"
-                href="/post-job"
+                to="/post-job"
               >
                 ➕ Post New Job
-              </a>
-              <a
+              </Link>
+              <Link
                 className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
-                href="/manage-jobs"
+                to="/manage-jobs"
               >
                 ⚙️ Manage Jobs
-              </a>
-              <a
+              </Link>
+              <Link
                 className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
-                href="/view-applicants"
+                to="/view-applicants"
               >
                 👥 View Applicants
-              </a>
+              </Link>
             </div>
           </div>
         </div>
@@ -73,7 +73,10 @@ export default function RecruiterDashboard() {
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {jobs.map((job) => (
-                <div key={job.id} className="rounded-xl border border-slate-200 p-4 bg-slate-50/50 space-y-2">
+                <div
+                  key={job.id}
+                  className="rounded-xl border border-slate-200 p-4 bg-slate-50/50 space-y-2 hover:border-indigo-300 hover:shadow-sm transition"
+                >
                   <div className="flex items-center justify-between">
                     <h3 className="font-bold text-slate-900 text-sm">{job.title}</h3>
                     <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">
@@ -87,7 +90,6 @@ export default function RecruiterDashboard() {
             </div>
           )}
         </div>
-
       </div>
     </div>
   );

@@ -37,6 +37,15 @@ export default function StudentDashboard() {
     loadData();
   }, []);
 
+  const handleRemoveSavedJob = async (jobId) => {
+    try {
+      await studentService.unsaveJob(jobId);
+      setSavedJobs((prev) => prev.filter((job) => job.id !== jobId));
+    } catch (error) {
+      console.error("Failed to remove saved job:", error);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 p-6 md:p-10">
       <div className="mx-auto max-w-6xl space-y-6">
@@ -142,12 +151,21 @@ export default function StudentDashboard() {
                   <li className="text-slate-500 italic text-xs">No saved jobs yet. Explore jobs to save positions!</li>
                 ) : (
                   savedJobs.map((job) => (
-                    <li key={job.id} className="rounded-lg border border-slate-100 p-3 bg-slate-50 flex items-center justify-between">
-                      <div>
-                        <a href={`/job/${job.id}`} className="font-bold text-indigo-600 hover:underline">{job.title}</a>
+                    <li key={job.id} className="rounded-lg border border-slate-100 p-3 bg-slate-50 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <Link to={`/job/${job.id}`} className="font-bold text-indigo-600 hover:underline block truncate">{job.title}</Link>
                         <p className="text-xs text-slate-600">{job.company} • {job.location}</p>
                       </div>
-                      <span className="text-xs font-semibold text-slate-500">{job.salary}</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-xs font-semibold text-slate-500 hidden sm:inline">{job.salary}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveSavedJob(job.id)}
+                          className="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100 transition"
+                        >
+                          🗑️ Remove
+                        </button>
+                      </div>
                     </li>
                   ))
                 )}
