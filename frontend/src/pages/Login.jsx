@@ -3,11 +3,10 @@ import { useNavigate, Link } from "react-router-dom";
 import { authService } from "../services/api.js";
 
 export default function Login() {
-  const [form, setForm] = useState({ email: "", password: "" });
+  const [form, setForm] = useState({ email: "", password: "", role: "STUDENT" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [securityNotification, setSecurityNotification] = useState("");
-  
+
   // Google Account Prompt Modal state
   const [showGoogleModal, setShowGoogleModal] = useState(false);
   const [googleEmail, setGoogleEmail] = useState("");
@@ -82,13 +81,6 @@ export default function Login() {
           <p className="text-xs text-slate-500">Sign in to your AI Job Portal account</p>
         </div>
 
-        {securityNotification && (
-          <div className="rounded-xl bg-emerald-50 p-3.5 text-xs font-bold text-emerald-800 border border-emerald-200 animate-slide-down flex items-center gap-2">
-            <span>🛡️</span>
-            <div>{securityNotification}</div>
-          </div>
-        )}
-
         {error && (
           <div className="rounded-lg bg-rose-50 p-3 text-xs font-semibold text-rose-700 border border-rose-200">
             ⚠️ {error}
@@ -132,6 +124,36 @@ export default function Login() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              Select Portal
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setForm({ ...form, role: "STUDENT" })}
+                className={`rounded-lg border py-2 text-xs font-bold transition ${
+                  form.role === "STUDENT"
+                    ? "border-blue-600 bg-blue-50 text-blue-700 shadow-xs"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                🎓 Student Portal
+              </button>
+              <button
+                type="button"
+                onClick={() => setForm({ ...form, role: "RECRUITER" })}
+                className={`rounded-lg border py-2 text-xs font-bold transition ${
+                  form.role === "RECRUITER"
+                    ? "border-indigo-600 bg-indigo-50 text-indigo-700 shadow-xs"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                🏢 Recruiter Portal
+              </button>
+            </div>
+          </div>
+
+          <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
               Email Address
             </label>
@@ -139,7 +161,7 @@ export default function Login() {
               type="email"
               required
               className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              placeholder="e.g. student@aijobportal.com"
+              placeholder={form.role === "RECRUITER" ? "e.g. hr@company.com" : "e.g. student@aijobportal.com"}
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
             />
@@ -164,7 +186,11 @@ export default function Login() {
             disabled={loading}
             className="w-full rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 py-3 text-sm font-bold text-white shadow-md hover:from-blue-700 hover:to-indigo-700 transition disabled:opacity-50"
           >
-            {loading ? "Signing in..." : "Sign In to Portal"}
+            {loading
+              ? "Signing in..."
+              : form.role === "RECRUITER"
+              ? "Sign In to Recruiter Portal"
+              : "Sign In to Student Portal"}
           </button>
         </form>
 

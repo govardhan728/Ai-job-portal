@@ -153,20 +153,51 @@ function handleFallbackRequest(endpoint, options) {
 
   // Auth endpoints
   if (endpoint === "/api/auth/login") {
-    const email = body.email || "student@aijobportal.com";
-    const role = email.toLowerCase().includes("recruiter") ? "RECRUITER" : "STUDENT";
+    const email = (body.email || "student@aijobportal.com").trim();
+    const savedUsers = (() => {
+      try {
+        return JSON.parse(localStorage.getItem("registeredUsersMap") || "{}");
+      } catch {
+        return {};
+      }
+    })();
+    const rememberedUser = savedUsers[email.toLowerCase()];
+    const role =
+      body.role?.toUpperCase() ||
+      rememberedUser?.role ||
+      (email.toLowerCase().includes("recruiter") ? "RECRUITER" : "STUDENT");
     return {
       token: "demo-jwt-token-2026",
-      user: { id: 1, email, fullName: email.split("@")[0], role, skills: "React, Java, SQL" }
+      user: {
+        id: rememberedUser?.id || 1,
+        email,
+        fullName: rememberedUser?.fullName || email.split("@")[0],
+        role,
+        skills: rememberedUser?.skills || "React, Java, SQL",
+      },
     };
   }
 
   if (endpoint === "/api/auth/register" || endpoint === "/api/auth/google") {
-    const email = body.email || "demo@aijobportal.com";
-    const role = body.role || "STUDENT";
+    const email = (body.email || "demo@aijobportal.com").trim();
+    const role = (body.role || "STUDENT").toUpperCase();
+    const userObj = {
+      id: Date.now(),
+      email,
+      fullName: body.fullName || email.split("@")[0],
+      role,
+      skills: "React, JavaScript",
+    };
+    try {
+      const savedUsers = JSON.parse(localStorage.getItem("registeredUsersMap") || "{}");
+      savedUsers[email.toLowerCase()] = userObj;
+      localStorage.setItem("registeredUsersMap", JSON.stringify(savedUsers));
+    } catch {
+      // ignore
+    }
     return {
       token: "demo-jwt-token-2026",
-      user: { id: Date.now(), email, fullName: body.fullName || email.split("@")[0], role, skills: "React, JavaScript" }
+      user: userObj,
     };
   }
 
