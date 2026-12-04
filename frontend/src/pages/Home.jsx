@@ -89,7 +89,7 @@ export default function Home() {
           </span>
 
           <h1 className="mt-5 text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-            Your Next Job Is One Tap Away
+            Smart AI Job Portal &amp; Career Assistant
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-sm sm:text-base text-blue-100">
