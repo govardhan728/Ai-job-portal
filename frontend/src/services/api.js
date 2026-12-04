@@ -1,66 +1,136 @@
 const API_BASE_URL = "http://localhost:8080";
 
-// Fallback seed jobs for seamless offline/deployed mode
-const FALLBACK_JOBS = [
+// Enriched fallback seed jobs across Fortune 500, Big 4, Product, Service, and Startups
+export const FALLBACK_JOBS = [
   {
     id: 1,
     title: "Frontend Developer (React.js)",
     company: "Google Cloud Labs",
+    category: "Fortune 500",
+    branch: "Frontend/UI",
     location: "Remote / San Francisco",
     salary: "$120,000 - $140,000",
     experience: "1-3 Years",
     jobType: "Full-Time",
+    postedAgo: "2 hours ago",
     description: "Looking for an energetic Frontend Engineer proficient in React, Tailwind CSS, JavaScript, TypeScript, HTML5, CSS3, and Modern UI design.",
   },
   {
     id: 2,
     title: "Java Backend Engineer (Spring Boot)",
     company: "Microsoft Security",
+    category: "Fortune 500",
+    branch: "Java/Backend",
     location: "Seattle, WA",
     salary: "$130,000 - $155,000",
     experience: "2-4 Years",
     jobType: "Full-Time",
+    postedAgo: "4 hours ago",
     description: "Build robust REST APIs, Microservices, Java, Spring Boot, Spring Security JWT, Docker, and MySQL/SQL database architectures.",
   },
   {
     id: 3,
     title: "Full Stack AI Developer",
     company: "OpenAI Research Partner",
+    category: "Product",
+    branch: "AI/Data",
     location: "Hybrid / New York",
     salary: "$145,000 - $170,000",
     experience: "0-2 Years",
     jobType: "Full-Time",
+    postedAgo: "Today",
     description: "Develop end-to-end web applications with React, JavaScript, Node.js, Spring Boot, Python, REST APIs, and LLM AI integrations.",
   },
   {
     id: 4,
     title: "UI/UX & Frontend Specialist",
     company: "Adobe Creative Suite",
+    category: "Product",
+    branch: "Frontend/UI",
     location: "Remote",
     salary: "$95,000 - $115,000",
     experience: "0-1 Years",
     jobType: "Contract",
+    postedAgo: "Today",
     description: "Design and implement modern responsive user interfaces using React, HTML5, CSS3, Tailwind CSS, JavaScript, and Figma.",
   },
   {
     id: 5,
     title: "Data Analyst & AI Engineer",
     company: "Amazon AWS",
+    category: "Fortune 500",
+    branch: "AI/Data",
     location: "Austin, TX",
     salary: "$110,000 - $135,000",
     experience: "1-2 Years",
     jobType: "Full-Time",
+    postedAgo: "Yesterday",
     description: "Analyze datasets with Python, SQL, Machine Learning, Pandas, AWS, and build intelligent search algorithms.",
   },
   {
     id: 6,
     title: "Technology Consultant & Software Engineer",
     company: "EY (Ernst & Young)",
+    category: "Big 4",
+    branch: "CSE/IT",
     location: "Bangalore / Hybrid",
     salary: "$115,000 - $140,000",
     experience: "0-2 Years",
     jobType: "Full-Time",
+    postedAgo: "1 hour ago",
     description: "Join EY Technology Consulting. Build high-scale digital platforms with Java, React, SQL, Cloud AWS, Git, and enterprise AI web applications.",
+  },
+  {
+    id: 7,
+    title: "Associate Software Analyst (Off-Campus)",
+    company: "Deloitte USI",
+    category: "Big 4",
+    branch: "All Branches",
+    location: "Hyderabad / Remote",
+    salary: "₹8.5 - ₹11 LPA",
+    experience: "Fresher (0-1 Yr)",
+    jobType: "Full-Time",
+    postedAgo: "3 hours ago",
+    description: "Work with global consulting teams on Java, SQL, Cloud engineering, enterprise analytics, and full-stack web delivery.",
+  },
+  {
+    id: 8,
+    title: "Specialist Programmer (Java & React)",
+    company: "Infosys Digital",
+    category: "Service",
+    branch: "CSE/IT",
+    location: "Pune / Bangalore",
+    salary: "₹9.5 - ₹12 LPA",
+    experience: "Fresher (2025/2026)",
+    jobType: "Full-Time",
+    postedAgo: "5 hours ago",
+    description: "Build cloud-native microservices using Java, Spring Boot, React, REST APIs, and SQL for Fortune 500 clients.",
+  },
+  {
+    id: 9,
+    title: "Software Engineering Intern (AI & Web)",
+    company: "Razorpay Fintech",
+    category: "Startup",
+    branch: "CSE/IT",
+    location: "Bangalore / Hybrid",
+    salary: "₹45,000 / month",
+    experience: "Internship",
+    jobType: "Internship",
+    postedAgo: "6 hours ago",
+    description: "Hands-on internship building high-throughput payment UI and Node.js / Java microservices with TypeScript, React, SQL, and Docker.",
+  },
+  {
+    id: 10,
+    title: "Backend Developer Intern (Spring & Cloud)",
+    company: "TCS Research & Innovation",
+    category: "Service",
+    branch: "Java/Backend",
+    location: "Chennai / Hybrid",
+    salary: "₹35,000 / month",
+    experience: "Internship",
+    jobType: "Internship",
+    postedAgo: "1 day ago",
+    description: "Collaborate with innovation labs on Java, Spring Boot, Python, AI automation, Git, and REST API testing.",
   }
 ];
 
@@ -99,6 +169,21 @@ function getRecruiterJobs() {
   const initial = FALLBACK_JOBS.slice(0, 3);
   localStorage.setItem("recruiterJobsList", JSON.stringify(initial));
   return initial;
+}
+
+function normalizeAppliedEntries(rawList = []) {
+  if (!Array.isArray(rawList)) return [];
+  return rawList.map((entry, idx) => {
+    if (entry && entry.job) {
+      return entry;
+    }
+    return {
+      id: entry?.applicationId || entry?.id || Date.now() + idx,
+      job: entry,
+      appliedDate: entry?.appliedDate || new Date().toLocaleDateString(),
+      status: entry?.status || "APPLIED",
+    };
+  });
 }
 
 function extractSkillsFromText(text = "") {
@@ -213,7 +298,10 @@ function handleFallbackRequest(endpoint, options) {
         j.title.toLowerCase().includes(lower) ||
         j.company.toLowerCase().includes(lower) ||
         j.description.toLowerCase().includes(lower) ||
-        j.location.toLowerCase().includes(lower)
+        j.location.toLowerCase().includes(lower) ||
+        (j.category || "").toLowerCase().includes(lower) ||
+        (j.branch || "").toLowerCase().includes(lower) ||
+        (j.jobType || "").toLowerCase().includes(lower)
     );
   }
 
@@ -234,10 +322,13 @@ function handleFallbackRequest(endpoint, options) {
       id: Date.now(),
       title: body.title || "Software Engineer",
       company: body.company || "Tech Corp",
+      category: body.category || "Startup",
+      branch: body.branch || "CSE/IT",
       location: body.location || "Remote",
       salary: body.salary || "Competitive",
       description: body.description || "Exciting software engineering role.",
-      jobType: "Full-Time",
+      jobType: body.jobType || "Full-Time",
+      postedAgo: "Just now",
     };
     const updated = [newJob, ...current];
     localStorage.setItem("recruiterJobsList", JSON.stringify(updated));
@@ -270,7 +361,7 @@ function handleFallbackRequest(endpoint, options) {
     })();
     const appliedList = (() => {
       try {
-        return JSON.parse(localStorage.getItem("appliedJobsList") || "[]");
+        return normalizeAppliedEntries(JSON.parse(localStorage.getItem("appliedJobsList") || "[]"));
       } catch {
         return [];
       }
@@ -312,7 +403,7 @@ function handleFallbackRequest(endpoint, options) {
       },
     ];
 
-    if (currentUser && appliedList.some((j) => j.id === jobId)) {
+    if (currentUser && appliedList.some((entry) => entry.job?.id === jobId)) {
       demoApplicants.unshift({
         id: 9000,
         status: "APPLIED",
@@ -350,12 +441,15 @@ function handleFallbackRequest(endpoint, options) {
 
   if (endpoint === "/api/student/saved-jobs") {
     const saved = localStorage.getItem("savedJobsList");
-    return saved ? JSON.parse(saved) : [FALLBACK_JOBS[0]];
+    return saved ? JSON.parse(saved) : [FALLBACK_JOBS[0], FALLBACK_JOBS[5]];
   }
 
   if (endpoint === "/api/student/applied-jobs") {
     const applied = localStorage.getItem("appliedJobsList");
-    return applied ? JSON.parse(applied) : [FALLBACK_JOBS[0], FALLBACK_JOBS[2]];
+    if (applied) {
+      return normalizeAppliedEntries(JSON.parse(applied));
+    }
+    return normalizeAppliedEntries([FALLBACK_JOBS[0], FALLBACK_JOBS[5]]);
   }
 
   if (endpoint.startsWith("/api/student/save/") && method === "DELETE") {
@@ -380,10 +474,17 @@ function handleFallbackRequest(endpoint, options) {
   if (endpoint.startsWith("/api/student/apply/")) {
     const jobId = parseInt(endpoint.split("/").pop());
     const job = getAllAvailableJobs().find((j) => j.id === jobId) || FALLBACK_JOBS[0];
-    const applied = JSON.parse(localStorage.getItem("appliedJobsList") || "[]");
-    if (!applied.some((j) => j.id === job.id)) {
-      applied.push(job);
-      localStorage.setItem("appliedJobsList", JSON.stringify(applied));
+    const existing = normalizeAppliedEntries(
+      JSON.parse(localStorage.getItem("appliedJobsList") || "[]")
+    );
+    if (!existing.some((entry) => entry.job?.id === job.id)) {
+      existing.unshift({
+        id: Date.now(),
+        job,
+        appliedDate: new Date().toLocaleDateString(),
+        status: "APPLIED",
+      });
+      localStorage.setItem("appliedJobsList", JSON.stringify(existing));
     }
     return { success: true, message: "Application submitted successfully!" };
   }
@@ -463,25 +564,25 @@ function handleFallbackRequest(endpoint, options) {
     let reply = "";
 
     if (msg.includes("eligab") || msg.includes("eligible") || msg.includes("company") || msg.includes("qualify")) {
-      reply = "Based on your profile skills (React, Java, SQL), you are eligible for most mid-level Software Developer and Frontend Engineer positions! Companies like Google, Microsoft, Amazon, and many startups actively hire candidates with your skill set. Focus on building 2-3 strong portfolio projects to stand out.";
+      reply = "Based on your profile skills (React, Java, SQL), you are eligible for most mid-level Software Developer and Frontend Engineer positions! Companies like Google, Microsoft, EY, Deloitte, and Amazon actively hire candidates with your skill set.";
     } else if (msg.includes("suitable") || msg.includes("best job") || msg.includes("which job") || msg.includes("right job") || msg.includes("career")) {
-      reply = "Based on your skills, here are the top 3 most suitable roles for you:\n\n🥇 Frontend Developer (React.js) — 95% match\n🥈 Full Stack AI Developer — 88% match\n🥉 UI/UX & Frontend Specialist — 82% match\n\nI recommend uploading your resume in Upload Resume to see your exact ATS score and personalized matches!";
+      reply = "Based on your skills, top matches are:\n\n🥇 Frontend Developer (React.js) at Google Cloud Labs\n🥈 Technology Consultant at EY\n🥉 Full Stack AI Developer at OpenAI Research Partner\n\nTry the ATS Checker page to get an exact fit percentage for your resume!";
     } else if (msg.includes("resume") || msg.includes("cv") || msg.includes("ats")) {
-      reply = "Upload your resume on the Upload Resume page to immediately check your ATS score, detected skills, and best matching jobs!";
+      reply = "Open ATS Checker in the top menu and upload your resume from your folder to immediately get your ATS score, missing keywords, and matching jobs!";
     } else if (msg.includes("interview") || msg.includes("prepare") || msg.includes("question")) {
-      reply = "Here's your personalized interview prep plan:\n\n📋 Technical Round:\n• Practice React hooks, state management, and component lifecycle\n• Review Java OOP concepts and Spring Boot REST API design\n• SQL queries: JOINs, GROUP BY, subqueries\n\n💬 Behavioral Round:\n• Use the STAR method (Situation, Task, Action, Result)";
+      reply = "Visit the Interview Prep page in the navigation bar for company-specific questions (Big 4, Fortune 500, Service IT) and role roadmaps!";
     } else if (msg.includes("salary") || msg.includes("pay") || msg.includes("compensation") || msg.includes("ctc")) {
-      reply = "Average salary ranges for your skill level:\n\n💰 Frontend Developer: $95,000 – $140,000/year\n💰 Full Stack Developer: $110,000 – $155,000/year\n💰 React.js Specialist: $100,000 – $145,000/year";
+      reply = "Typical ranges:\n• Fresher Product / Big 4: ₹8.5 – ₹14 LPA\n• Mid-Level Full Stack: $110,000 – $155,000/yr\n• Internships: ₹35,000 – ₹45,000/mo";
     } else if (msg.includes("skill") || msg.includes("learn") || msg.includes("course") || msg.includes("improve") || msg.includes("study")) {
-      reply = "Based on current market trends, top skills to learn next:\n\n1. TypeScript — Required by 70% of React job postings\n2. Next.js — Modern React framework\n3. Docker & Kubernetes — DevOps boost";
+      reply = "High-demand skills to learn next:\n1. TypeScript\n2. Spring Boot & Microservices\n3. Docker & Cloud (AWS)";
     } else if (msg.includes("apply") || msg.includes("search") || msg.includes("find job") || msg.includes("hiring") || msg.includes("openings")) {
-      reply = "Go to Browse Jobs to apply directly with 1-click email notifications, or Upload Resume to get your ATS score and suitable job recommendations!";
+      reply = "Go to Browse Jobs to filter by Fortune 500, Big 4, Product, Service, or Startups and apply with 1-click Gmail notifications!";
     } else if (msg.includes("hello") || msg.includes("hi") || msg.includes("hey") || msg.includes("good")) {
-      reply = "Hello! 👋 I'm your AI Career Assistant. Ask me about suitable jobs, resume ATS score, interview prep, or skills!";
+      reply = "Hello! 👋 Welcome to AI Job Portal. Ask me about suitable jobs, resume ATS score, interview prep, or skills!";
     } else if (msg.includes("thank") || msg.includes("thanks") || msg.includes("helpful")) {
       reply = "You're welcome! 😊 Good luck with your applications! 🚀";
     } else {
-      reply = `Great question! Try uploading your resume on Upload Resume for an instant ATS score & suitable job list, or ask about:\n• "Which job is suitable for me?"\n• "How to prepare for interviews?"\n• "What skills should I learn next?"`;
+      reply = `Try opening ATS Checker or Interview Prep from the top navigation bar, or ask me about:\n• "Which job is suitable for me?"\n• "How to prepare for EY or Google interviews?"\n• "What skills should I learn next?"`;
     }
 
     return { response: reply };

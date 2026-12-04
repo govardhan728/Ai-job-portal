@@ -1,10 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { jobService, studentService, aiService } from "../services/api.js";
 import { sendJobApplicationEmail, getEmailConfig, saveEmailConfig } from "../services/emailService.js";
 
+const CATEGORY_FILTERS = ["All", "Fortune 500", "Big 4", "Product", "Service", "Startup"];
+const TYPE_FILTERS = ["All", "Full-Time", "Internship", "Contract"];
+const BRANCH_FILTERS = ["All", "CSE/IT", "Frontend/UI", "Java/Backend", "AI/Data", "All Branches"];
+
 function Jobs() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [jobs, setJobs] = useState([]);
-  const [keyword, setKeyword] = useState("");
+  const [keyword, setKeyword] = useState(searchParams.get("q") || "");
+  const [selectedCategory, setSelectedCategory] = useState(searchParams.get("category") || "All");
+  const [selectedType, setSelectedType] = useState(searchParams.get("type") || "All");
+  const [selectedBranch, setSelectedBranch] = useState("All");
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -30,9 +39,13 @@ function Jobs() {
   });
 
   useEffect(() => {
-    loadJobs();
+    const q = searchParams.get("q") || "";
+    setKeyword(q);
+    setSelectedCategory(searchParams.get("category") || "All");
+    setSelectedType(searchParams.get("type") || "All");
+    loadJobs(q);
     loadSavedIds();
-  }, []);
+  }, [searchParams]);
 
   const loadSavedIds = async () => {
     try {
@@ -45,11 +58,13 @@ function Jobs() {
     }
   };
 
-  const loadJobs = async () => {
+  const loadJobs = async (query = "") => {
     try {
       setLoading(true);
       setError("");
-      const data = await jobService.getAllJobs();
+      const data = query.trim()
+        ? await jobService.search(query.trim())
+        : await jobService.getAllJobs();
       setJobs(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Load jobs error:", err);
@@ -64,24 +79,27 @@ function Jobs() {
     e.preventDefault();
     setMessage("");
     setError("");
-
-    if (!keyword.trim()) {
-      loadJobs();
-      return;
-    }
-
-    try {
-      setLoading(true);
-      const data = await jobService.search(keyword.trim());
-      setJobs(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error("Search error:", err);
-      setError(err.message || "Search failed");
-      setJobs([]);
-    } finally {
-      setLoading(false);
-    }
+    const nextParams = {};
+    if (keyword.trim()) nextParams.q = keyword.trim();
+    if (selectedCategory !== "All") nextParams.category = selectedCategory;
+    if (selectedType !== "All") nextParams.type = selectedType;
+    setSearchParams(nextParams);
   };
+
+  const filteredJobs = useMemo(() => {
+    return jobs.filter((job) => {
+      if (selectedCategory !== "All" && (job.category || "").toLowerCase() !== selectedCategory.toLowerCase()) {
+        return false;
+      }
+      if (selectedType !== "All" && (job.jobType || "Full-Time").toLowerCase() !== selectedType.toLowerCase()) {
+        return false;
+      }
+      if (selectedBranch !== "All" && (job.branch || "CSE/IT").toLowerCase() !== selectedBranch.toLowerCase()) {
+        return false;
+      }
+      return true;
+    });
+  }, [jobs, selectedCategory, selectedType, selectedBranch]);
 
   const getCurrentUser = () => {
     if (customApplicantEmail.trim()) {
@@ -248,6 +266,65 @@ function Jobs() {
               Search Jobs
             </button>
           </form>
+
+          {/* ManiaJobs-Style Multi Filters */}
+          <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mr-1">Company Type:</span>
+              {CATEGORY_FILTERS.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`rounded-full px-3 py-1 text-xs font-bold border transition ${
+                    selectedCategory === cat
+                      ? "bg-blue-600 text-white border-blue-600"
+                      : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mr-1">Role Type:</span>
+                {TYPE_FILTERS.map((tp) => (
+                  <button
+                    key={tp}
+                    type="button"
+                    onClick={() => setSelectedType(tp)}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold border transition ${
+                      selectedType === tp
+                        ? "bg-emerald-600 text-white border-emerald-600"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {tp}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mr-1">Track:</span>
+                {BRANCH_FILTERS.map((br) => (
+                  <button
+                    key={br}
+                    type="button"
+                    onClick={() => setSelectedBranch(br)}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold border transition ${
+                      selectedBranch === br
+                        ? "bg-indigo-600 text-white border-indigo-600"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {br}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
 
         {message && (
@@ -265,15 +342,28 @@ function Jobs() {
 
         {loading && <p className="text-sm text-slate-600 font-semibold">Loading available jobs...</p>}
 
-        {!loading && jobs.length === 0 && !error && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm animate-fade-in-up">
-            <p className="text-slate-600 text-sm">No jobs match your search criteria. Try a different keyword!</p>
+        {!loading && filteredJobs.length === 0 && !error && (
+          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm animate-fade-in-up space-y-3">
+            <p className="text-slate-600 text-sm">No jobs match your selected filters or keyword.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setKeyword("");
+                setSelectedCategory("All");
+                setSelectedType("All");
+                setSelectedBranch("All");
+                setSearchParams({});
+              }}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700"
+            >
+              Reset All Filters
+            </button>
           </div>
         )}
 
-        {!loading && jobs.length > 0 && (
+        {!loading && filteredJobs.length > 0 && (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {jobs.map((job, idx) => (
+            {filteredJobs.map((job, idx) => (
               <div
                 key={job.id}
                 style={{ animationDelay: `${idx * 60}ms` }}
@@ -287,15 +377,18 @@ function Jobs() {
                       <h2 className="text-lg font-extrabold text-slate-900 line-clamp-1">{job.title}</h2>
                       <p className="text-xs font-bold text-blue-600 mt-0.5">{job.company || "Northwind Tech"}</p>
                     </div>
-                    {job.company?.includes("EY") ? (
-                      <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700 border border-amber-200">
-                        ⭐ Featured
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
+                        job.company?.includes("EY")
+                          ? "bg-amber-50 text-amber-700 border-amber-200"
+                          : "bg-indigo-50 text-indigo-700 border-indigo-100"
+                      }`}>
+                        {job.category || "⚡ AI Analyzed"}
                       </span>
-                    ) : (
-                      <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 border border-indigo-100">
-                        ⚡ AI Analyzed
-                      </span>
-                    )}
+                      {job.jobType && (
+                        <span className="text-[10px] font-semibold text-slate-500">{job.jobType}</span>
+                      )}
+                    </div>
                   </div>
 
                   <p className="mt-2 text-xs font-medium text-slate-500">📍 {job.location || "Remote"}</p>
@@ -332,12 +425,20 @@ function Jobs() {
                     </button>
                   </div>
 
-                  <button
-                    onClick={() => handleSkillGap(job.id)}
-                    className="w-full rounded-lg border border-indigo-200 bg-indigo-50/50 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition"
-                  >
-                    📊 Check AI Skill Gap
-                  </button>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleSkillGap(job.id)}
+                      className="flex-1 rounded-lg border border-indigo-200 bg-indigo-50/50 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition"
+                    >
+                      📊 AI Skill Gap
+                    </button>
+                    <Link
+                      to={`/job/${job.id}`}
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
+                    >
+                      Details →
+                    </Link>
+                  </div>
 
                   {/* AI Skill Gap Drawer */}
                   {activeGapJobId === job.id && (

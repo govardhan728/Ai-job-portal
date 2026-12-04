@@ -11,6 +11,9 @@ import {
   FaBars,
   FaTimes,
   FaSearch,
+  FaFileAlt,
+  FaTasks,
+  FaBookOpen,
 } from "react-icons/fa";
 
 function Navbar() {
@@ -42,7 +45,7 @@ function Navbar() {
   };
 
   const navLinkClass = ({ isActive }) =>
-    `flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition duration-300 ${
+    `flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs xl:text-sm font-semibold transition duration-300 whitespace-nowrap ${
       isActive
         ? "bg-white text-blue-700 font-bold shadow-sm"
         : "hover:bg-blue-600 hover:text-white"
@@ -50,10 +53,9 @@ function Navbar() {
 
   return (
     <nav className="bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 text-white shadow-lg sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto flex justify-between items-center px-6 py-3.5">
-        
-        {/* Logo */}
-        <Link to="/" className="flex items-center gap-2.5">
+      <div className="max-w-7xl mx-auto flex justify-between items-center px-5 py-3.5">
+        {/* Brand Logo (Project Name Preserved) */}
+        <Link to="/" className="flex items-center gap-2.5 shrink-0">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white text-xl backdrop-blur-md">
             <FaBriefcase />
           </div>
@@ -61,26 +63,37 @@ function Navbar() {
         </Link>
 
         {/* Desktop Menu */}
-        <ul className="hidden lg:flex items-center gap-3">
+        <ul className="hidden lg:flex items-center gap-1.5 xl:gap-2.5">
           <li>
             <NavLink to="/" className={navLinkClass}>
-              <FaHome />
-              Home
+              <FaHome /> Home
             </NavLink>
           </li>
-
           <li>
             <NavLink to="/jobs" className={navLinkClass}>
-              <FaSearch />
-              Browse Jobs
+              <FaSearch /> Jobs
+            </NavLink>
+          </li>
+          <li>
+            <NavLink to="/ats-checker" className={navLinkClass}>
+              <FaFileAlt /> ATS Checker
+            </NavLink>
+          </li>
+          <li>
+            <NavLink to="/job-tracker" className={navLinkClass}>
+              <FaTasks /> Job Tracker
+            </NavLink>
+          </li>
+          <li>
+            <NavLink to="/interview-prep" className={navLinkClass}>
+              <FaBookOpen /> Prep
             </NavLink>
           </li>
 
           {user && user.role === "STUDENT" && (
             <li>
               <NavLink to="/student-dashboard" className={navLinkClass}>
-                <FaUserGraduate />
-                Student Dashboard
+                <FaUserGraduate /> Dashboard
               </NavLink>
             </li>
           )}
@@ -88,8 +101,7 @@ function Navbar() {
           {user && user.role === "RECRUITER" && (
             <li>
               <NavLink to="/recruiter-dashboard" className={navLinkClass}>
-                <FaBuilding />
-                Recruiter Dashboard
+                <FaBuilding /> Recruiter
               </NavLink>
             </li>
           )}
@@ -98,32 +110,28 @@ function Navbar() {
             <>
               <li>
                 <NavLink to="/login" className={navLinkClass}>
-                  <FaSignInAlt />
-                  Login
+                  <FaSignInAlt /> Login
                 </NavLink>
               </li>
-
               <li>
                 <NavLink
                   to="/register"
-                  className="flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-bold text-white shadow hover:bg-emerald-600 transition"
+                  className="flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs xl:text-sm font-bold text-white shadow hover:bg-emerald-600 transition whitespace-nowrap"
                 >
-                  <FaUserPlus />
-                  Register
+                  <FaUserPlus /> Register
                 </NavLink>
               </li>
             </>
           ) : (
-            <li className="flex items-center gap-3 ml-2 border-l border-white/20 pl-4">
-              <span className="text-xs font-semibold text-blue-200">
+            <li className="flex items-center gap-2.5 ml-1 border-l border-white/20 pl-3">
+              <span className="text-[11px] font-semibold text-blue-200 max-w-[160px] truncate">
                 {user.email} ({user.role})
               </span>
               <button
                 onClick={handleLogout}
-                className="flex items-center gap-1.5 rounded-lg bg-rose-600/90 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 transition"
+                className="flex items-center gap-1 rounded-lg bg-rose-600/90 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-rose-700 transition"
               >
-                <FaSignOutAlt />
-                Logout
+                <FaSignOutAlt /> Logout
               </button>
             </li>
           )}
@@ -133,6 +141,7 @@ function Navbar() {
         <button
           className="lg:hidden text-2xl text-white focus:outline-none"
           onClick={() => setMenuOpen(!menuOpen)}
+          aria-label="Toggle navigation menu"
         >
           {menuOpen ? <FaTimes /> : <FaBars />}
         </button>
@@ -140,12 +149,21 @@ function Navbar() {
 
       {/* Mobile Menu */}
       {menuOpen && (
-        <div className="lg:hidden bg-slate-900 px-6 py-4 border-t border-slate-800 space-y-3">
+        <div className="lg:hidden bg-slate-900 px-6 py-4 border-t border-slate-800 space-y-2">
           <NavLink to="/" className={navLinkClass} onClick={() => setMenuOpen(false)}>
             <FaHome /> Home
           </NavLink>
           <NavLink to="/jobs" className={navLinkClass} onClick={() => setMenuOpen(false)}>
             <FaSearch /> Browse Jobs
+          </NavLink>
+          <NavLink to="/ats-checker" className={navLinkClass} onClick={() => setMenuOpen(false)}>
+            <FaFileAlt /> ATS Checker
+          </NavLink>
+          <NavLink to="/job-tracker" className={navLinkClass} onClick={() => setMenuOpen(false)}>
+            <FaTasks /> Job Tracker
+          </NavLink>
+          <NavLink to="/interview-prep" className={navLinkClass} onClick={() => setMenuOpen(false)}>
+            <FaBookOpen /> Interview Prep
           </NavLink>
 
           {user && user.role === "STUDENT" && (

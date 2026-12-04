@@ -10,9 +10,11 @@ import Contact from "./pages/Contact";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 
-// Jobs
+// Jobs & Career Tools
 import Jobs from "./pages/Jobs";
 import JobDetails from "./pages/JobDetails";
+import JobTracker from "./pages/JobTracker";
+import InterviewPrep from "./pages/InterviewPrep";
 
 // Student
 import StudentDashboard from "./pages/StudentDashboard";
@@ -56,9 +58,12 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        {/* Jobs */}
+        {/* Jobs & Public Career Tools */}
         <Route path="/jobs" element={<Jobs />} />
         <Route path="/job/:id" element={<JobDetails />} />
+        <Route path="/ats-checker" element={<UploadResume />} />
+        <Route path="/job-tracker" element={<JobTracker />} />
+        <Route path="/interview-prep" element={<InterviewPrep />} />
 
         {/* Student Routes */}
         <Route

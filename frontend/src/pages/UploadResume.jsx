@@ -187,11 +187,17 @@ function UploadResume() {
       resumeRecord.analysis = aiResult;
       resumeRecord.suitableJobs = matchedJobs;
 
-      await studentService.updateProfile({
-        resumeUrl: profileResumeValue,
-        resumeName: resumeRecord.fileName,
-        skills: skillsList.join(", "),
-      });
+      if (localStorage.getItem("token")) {
+        try {
+          await studentService.updateProfile({
+            resumeUrl: profileResumeValue,
+            resumeName: resumeRecord.fileName,
+            skills: skillsList.join(", "),
+          });
+        } catch {
+          // Continue even if visitor is not logged in
+        }
+      }
 
       localStorage.setItem(RESUME_STORAGE_KEY, JSON.stringify(resumeRecord));
       setUploadProgress(100);
@@ -257,10 +263,12 @@ function UploadResume() {
     setSelectedFile(null);
     setUploadProgress(0);
     setMessage("Saved resume cleared. You can upload a new one anytime.");
-    try {
-      await studentService.updateProfile({ resumeUrl: "", resumeName: "" });
-    } catch {
-      // Ignore if offline
+    if (localStorage.getItem("token")) {
+      try {
+        await studentService.updateProfile({ resumeUrl: "", resumeName: "" });
+      } catch {
+        // Ignore if offline
+      }
     }
   };
 
