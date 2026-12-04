@@ -11,7 +11,7 @@ import {
 
 function Footer() {
   return (
-    <footer className="bg-slate-900 text-white mt-16 border-t border-slate-800">
+    <footer className="bg-slate-950 text-white border-t border-slate-800">
       <div className="max-w-7xl mx-auto px-8 py-12 grid sm:grid-cols-2 md:grid-cols-4 gap-8">
         {/* Brand */}
         <div>

@@ -14,11 +14,20 @@ import {
   FaFileAlt,
   FaTasks,
   FaBookOpen,
+  FaSun,
+  FaMoon,
 } from "react-icons/fa";
 
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [user, setUser] = useState(null);
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem("theme") || "dark";
+    } catch {
+      return "dark";
+    }
+  });
   const navigate = useNavigate();
 
   const loadUser = () => {
@@ -36,6 +45,24 @@ function Navbar() {
     return () => window.removeEventListener("storage", loadUser);
   }, []);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === "dark") {
+      root.classList.add("dark");
+    } else {
+      root.classList.remove("dark");
+    }
+    try {
+      localStorage.setItem("theme", theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  };
+
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
@@ -47,12 +74,12 @@ function Navbar() {
   const navLinkClass = ({ isActive }) =>
     `flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs xl:text-sm font-semibold transition duration-300 whitespace-nowrap ${
       isActive
-        ? "bg-white text-blue-700 font-bold shadow-sm"
+        ? "bg-white text-blue-700 dark:bg-blue-500 dark:text-white font-bold shadow-sm"
         : "hover:bg-blue-600 hover:text-white"
     }`;
 
   return (
-    <nav className="bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 text-white shadow-lg sticky top-0 z-50">
+    <nav className="bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 text-white shadow-lg sticky top-0 z-50 border-b border-white/10">
       <div className="max-w-7xl mx-auto flex justify-between items-center px-5 py-3.5">
         {/* Brand Logo (Project Name Preserved) */}
         <Link to="/" className="flex items-center gap-2.5 shrink-0">
@@ -63,7 +90,7 @@ function Navbar() {
         </Link>
 
         {/* Desktop Menu */}
-        <ul className="hidden lg:flex items-center gap-1.5 xl:gap-2.5">
+        <ul className="hidden lg:flex items-center gap-1.5 xl:gap-2">
           <li>
             <NavLink to="/" className={navLinkClass}>
               <FaHome /> Home
@@ -106,6 +133,19 @@ function Navbar() {
             </li>
           )}
 
+          {/* Theme Toggle Button */}
+          <li>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={`Switch to ${theme === "dark" ? "Light" : "Dark"} Theme`}
+              className="flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition whitespace-nowrap"
+            >
+              {theme === "dark" ? <FaSun className="text-amber-300" /> : <FaMoon className="text-blue-200" />}
+              <span>{theme === "dark" ? "Light" : "Dark"}</span>
+            </button>
+          </li>
+
           {!user ? (
             <>
               <li>
@@ -123,8 +163,8 @@ function Navbar() {
               </li>
             </>
           ) : (
-            <li className="flex items-center gap-2.5 ml-1 border-l border-white/20 pl-3">
-              <span className="text-[11px] font-semibold text-blue-200 max-w-[160px] truncate">
+            <li className="flex items-center gap-2 ml-1 border-l border-white/20 pl-3">
+              <span className="text-[11px] font-semibold text-blue-200 max-w-[140px] truncate">
                 {user.email} ({user.role})
               </span>
               <button
@@ -137,14 +177,24 @@ function Navbar() {
           )}
         </ul>
 
-        {/* Mobile Toggle Button */}
-        <button
-          className="lg:hidden text-2xl text-white focus:outline-none"
-          onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="Toggle navigation menu"
-        >
-          {menuOpen ? <FaTimes /> : <FaBars />}
-        </button>
+        {/* Mobile Actions */}
+        <div className="flex items-center gap-2 lg:hidden">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="rounded-lg border border-white/20 bg-white/10 p-2 text-sm text-white"
+            aria-label="Toggle theme"
+          >
+            {theme === "dark" ? <FaSun className="text-amber-300" /> : <FaMoon />}
+          </button>
+          <button
+            className="text-2xl text-white focus:outline-none"
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-label="Toggle navigation menu"
+          >
+            {menuOpen ? <FaTimes /> : <FaBars />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Menu */}
